@@ -1,37 +1,43 @@
 # Anabasis Atlas
 
-**Trace the march of the Ten Thousand, 401–399 BCE.** Follow Cyrus the Younger’s expedition from Sardis toward Babylon and the Greek soldiers’ retreat to the Black Sea. Fifteen illustrated stops follow all seven books of Xenophon’s *Anabasis* on an interactive globe.
+**An annotated historical atlas of Xenophon’s *Anabasis*, 401–399 BCE.** Follow Cyrus the Younger’s march from Sardis toward Babylon and the Greek soldiers’ retreat to the Black Sea. Fifteen illustrated stops trace all seven books on a rotatable globe.
 
-**[Open the atlas](https://anaba5is.github.io/anabasis-visualizer/)** · [Start at Sardis](https://anaba5is.github.io/anabasis-visualizer/#stop=sardis) · [Visit Mount Theches](https://anaba5is.github.io/anabasis-visualizer/#stop=mount-theches) · [Explore East and Inner Asia](https://anaba5is.github.io/anabasis-visualizer/#world=east-asia)
+**[Open the atlas](https://anaba5is.github.io/anabasis-visualizer/)** · [Start at Sardis](https://anaba5is.github.io/anabasis-visualizer/#stop=sardis) · [Jump to Mount Theches](https://anaba5is.github.io/anabasis-visualizer/#stop=mount-theches)
 
-[![The Anabasis Atlas opening, with the March of the Ten Thousand title, an interactive relief globe, and the seven-book itinerary](docs/screenshots/opening-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/)
+[![The desktop atlas at Calpe Harbor, with the Black Sea route on the globe, the full seven-book timeline, and an illustrated scene reader](docs/screenshots/calpe-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/#stop=calpe)
 
-## Explore the expedition
+*At Calpe Harbor, the reader opens beside the globe. The Lenormant Relief offers a contemporary example of a Greek warship. Photograph by Marsyas, shown at reduced size. [Image source](https://commons.wikimedia.org/wiki/File:ACMA_Relief_Lenormant.jpg) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/)*
 
-- **Read or play the journey.** Open the Sardis scene, step through the itinerary, or play the route. Turn off **Follow the journey** in playback settings to keep the globe where you put it.
-- **See the conditions on the ground.** Scenes pair Xenophon’s account with terrain, weather, and political context, illustrated with coins, reliefs, and other sourced objects. Open **People** for profiles and the stops where each figure appears.
-- **Investigate the map.** Select a place name, pin, mountain range, or river for a source note. Compare two published approaches to Mount Theches or explore the empire’s satrapies and administrative seats.
-- **Explore the world around 401 BCE.** Search **Places** for stops, states, and sites, or jump to a region. Choose what the globe displays under **Layers**. Stop and place links open directly in the atlas.
+## Inside the atlas
 
-| Read a scene alongside the route | Explore on a phone |
+- **Follow the expedition.** Open the first scene with **Read the expedition**, or play, step through, or scrub the itinerary. Turn off **Follow the journey** in playback settings to step through stops while keeping your own map view.
+- **Read the scenes.** Open a stop for Xenophon’s account, selected artwork, and cited context about terrain, weather, logistics, and local politics.
+- **Meet the people.** Search 18 profiles by name, place, or role. A dated object introduces each biography, and a globe marker identifies their home, seat of command, or documented association. Follow a profile’s links to the places and scenes where their story unfolds.
+- **Explore beyond the route.** Select a name or pin on the globe, or use **Layers → Region**. Regional histories trace what changed before, during, and after the expedition. An **On the map** note explains the evidence behind the marker or outline.
+- **Inspect the sources.** Find the satrapies and seats register, the Mount Theches route debate, and map notes under **Layers → Research**. Stops, people, places, and regional views can be bookmarked from the address bar.
+
+| People | Place histories |
 | :--- | :--- |
-| <a href="https://anaba5is.github.io/anabasis-visualizer/#stop=calpe"><img src="docs/screenshots/calpe-desktop.jpg" width="580" alt="Calpe Harbor and its illustrated reader beside the Black Sea route"></a> | <a href="https://anaba5is.github.io/anabasis-visualizer/#stop=mount-theches"><img src="docs/screenshots/theches-phone.jpg" width="180" alt="Mount Theches on the phone map with the compact itinerary dock"></a> |
-| Calpe Harbor and the Lenormant Relief. [Image by Marsyas](https://commons.wikimedia.org/wiki/File:ACMA_Relief_Lenormant.jpg) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) | The retreat reaches Mount Theches. Tap **Read** to open the scene. |
+| [![Cheirisophus’s biography and a dated bronze hoplite beside his map marker at Sparta](docs/screenshots/cheirisophus-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/#person=cheirisophus) | [![Thessaly on the globe beside a three-part cited chronology](docs/screenshots/thessaly-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/#place=thessaly) |
+| Cheirisophus, the Spartan commander who led the army’s vanguard. The contextual hoplite statuette was photographed by Gary Todd. [Image source](https://commons.wikimedia.org/wiki/File:Greek_Bronze_Statuette_of_Hoplite_Warrior,_found_at_Taurus_Mountains,_Tschakik-Su_grotto_(Turkey),_1st_quarter_of_5th_Cent._BC_(28633350742).jpg) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | Thessaly’s local rivalries and the connections that helped Cyrus recruit troops. |
 
-## Sources and map conventions
+| World atlas | Phone view |
+| :--- | :--- |
+| <a href="https://anaba5is.github.io/anabasis-visualizer/#world=east-asia"><img src="docs/screenshots/world-desktop.jpg" width="560" alt="The globe centered on East and Inner Asia, with Qi, Chu, Yue, and archaeological sites labeled"></a> | <a href="https://anaba5is.github.io/anabasis-visualizer/#stop=mount-theches"><img src="docs/screenshots/theches-phone.jpg" width="188" alt="Mount Theches on a phone, with the Black Sea, the sea quote, and the compact playback dock"></a> |
+| Approximate historical geography across East and Inner Asia and the Pacific. | The retreat reaches Mount Theches. Tap the scene to open the reader. Thumbnail by Hermann Vogel. [Image source](https://commons.wikimedia.org/wiki/File:The_Return_of_the_Ten_Thousand_under_Xenophon.jpg) |
 
-The basemap uses modern geography from Natural Earth and NOAA ETOPO. Ancient borders show one approximate snapshot around 401 BCE. Dashed route legs and open markers indicate uncertainty. Individual scenes and map notes link to the evidence and image credits.
+## How it’s built
 
-[Historical sources](historical-sources.md) · [Research notes](research.md) · [Design references](design-references.md)
+Native JavaScript modules render an orthographic WebGL globe with a Canvas 2D fallback and SVG map overlays. The globe, timeline, and reader share the selected stop. Terrain, artwork, and fonts are served with the site. [Code guide and browser checks](docs/development.md)
+
+The basemap combines modern Natural Earth shorelines and global relief with NOAA ETOPO land heights and seabed depths. The expedition region uses a finer grid. Dashed route legs mark uncertainty, and political outlines are approximate reconstructions around 401 BCE. [Historical sources](historical-sources.md) · [Research notes](research.md) · [Design references](design-references.md)
 
 ## Run locally
 
-The atlas uses native JavaScript modules, an orthographic WebGL globe with a Canvas 2D fallback, and SVG overlays. It needs no build step or API key.
-
-Run this from the repository root, then open [localhost:8041](http://127.0.0.1:8041/).
+Serve the repository root and open [localhost:8041](http://127.0.0.1:8041/). The atlas needs no build step or API key.
 
 ```sh
 python3 -m http.server 8041 --bind 127.0.0.1
 ```
 
-Run `node --test tests/*.test.mjs` for the automated checks. See the [development guide](docs/development.md) for the code map, browser checklist, and terrain asset generation.
+Run the automated checks separately with `node --test tests/*.test.mjs`.
