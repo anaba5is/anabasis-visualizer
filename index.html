@@ -3,30 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Follow Xenophon’s Anabasis across 15 illustrated stops. Explore the terrain, people, and ancient world of the expedition on an interactive globe.">
+  <meta name="description" content="Explore the route of Xenophon’s Anabasis in an illustrated, source-linked map and timeline.">
   <meta name="theme-color" content="#172221">
   <title>Anabasis History Atlas</title>
-  <link rel="canonical" href="https://anaba5is.github.io/anabasis-visualizer/">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Anabasis Atlas · The March of the Ten Thousand">
-  <meta property="og:description" content="An interactive globe and source-linked account of Xenophon’s expedition and the Greek retreat, 401–399 BCE.">
-  <meta property="og:url" content="https://anaba5is.github.io/anabasis-visualizer/">
-  <meta property="og:image" content="https://anaba5is.github.io/anabasis-visualizer/docs/screenshots/opening-desktop.jpg">
-  <meta property="og:image:alt" content="The Anabasis Atlas showing its opening title, historical globe, and illustrated journey timeline.">
-  <meta property="og:image:width" content="1440">
-  <meta property="og:image:height" content="900">
-  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/gfs-didot-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="./assets/globe-physical-world-compact.webp" as="image" fetchpriority="high" media="(max-width: 52rem)">
   <link rel="preload" href="./assets/globe-physical-world.webp" as="image" fetchpriority="high" media="(min-width: 52.001rem)">
   <link rel="stylesheet" href="./styles.css?v=atlas-controls">
   <link rel="stylesheet" href="./timeline.css?v=scholarly">
-  <link rel="stylesheet" href="./layout.css?v=atlas-controls">
-  <link rel="stylesheet" href="./historical-map.css?v=atlas-controls">
+  <link rel="stylesheet" href="./layout.css?v=atlas-folios">
+  <link rel="stylesheet" href="./historical-map.css?v=atlas-folios">
   <link rel="stylesheet" href="./typography.css?v=atlas-controls">
-  <link rel="stylesheet" href="./people.css?v=scholarly">
-  <script type="module" src="./atlas.mjs?v=atlas-controls"></script>
+  <link rel="stylesheet" href="./people.css?v=atlas-folios">
+  <script type="module" src="./atlas.mjs?v=atlas-folios"></script>
 </head>
 <body>
   <a class="skip-link" href="#timeline">Skip to the itinerary</a>
@@ -39,31 +29,9 @@
       <p class="header-period"><span class="header-period-intro">Xenophon’s expedition · </span>401–399 BCE</p>
     </div>
     <nav class="site-nav" aria-label="Atlas">
-      <button type="button" id="places-toggle" aria-controls="places-panel" aria-expanded="false">Places</button>
-      <button type="button" id="open-people" aria-haspopup="dialog">People</button>
+      <button type="button" id="open-people" aria-haspopup="dialog" aria-controls="people-directory-panel">People</button>
     </nav>
   </header>
-  <aside class="glass-popover places-menu" id="places-panel" aria-labelledby="places-heading" hidden>
-    <h2 id="places-heading">Places</h2>
-    <label class="world-search-label">Find a place
-      <input id="world-search" type="search" placeholder="e.g. Magadha" autocomplete="off" aria-controls="world-index">
-    </label>
-    <label class="world-view-label">Jump to a region
-      <select id="world-view">
-        <option value="">Choose a region</option>
-      </select>
-    </label>
-    <div id="world-index" aria-label="States, places and sites"><p>Loading places…</p></div>
-    <details class="places-reference">
-      <summary>Sources &amp; research</summary>
-      <div class="layer-references">
-        <button type="button" id="open-administration" aria-controls="administration-card" aria-expanded="false">Satrapies and seats</button>
-        <button type="button" id="open-route-debate" aria-controls="route-debate" aria-expanded="false">Book IV route debate</button>
-        <button type="button" id="open-sources" aria-controls="sources" aria-expanded="false">Sources &amp; map notes</button>
-      </div>
-    </details>
-  </aside>
-
   <main id="atlas" class="frame">
     <section class="atlas-section" aria-label="The route of the Ten Thousand, 401 to 399 BCE">
       <div class="route-controls" id="phase-controls" role="group" aria-label="Route phases"></div>
@@ -119,15 +87,20 @@
         </section>
         <aside class="glass-popover layer-menu" id="layers-panel" aria-labelledby="layers-heading" hidden>
           <h2 id="layers-heading">Map layers</h2>
+          <label class="world-view-label">Region
+            <select id="world-view">
+              <option value="">Jump to a region</option>
+            </select>
+          </label>
           <label><input type="checkbox" data-layer="route" checked> Expedition</label>
           <label><input type="checkbox" data-layer="terrain" checked> Terrain relief</label>
           <label><input type="checkbox" data-layer="borders" checked> Historical borders</label>
           <label><input type="checkbox" data-layer="worldSites" checked> World sites and communities</label>
           <label><input type="checkbox" data-layer="administration" checked> Satrapies and seats</label>
-          <label><input type="checkbox" data-layer="neighbors"> Nearby peoples and cities</label>
+          <label><input type="checkbox" data-layer="context" checked> Expedition-era context</label>
           <label><input type="checkbox" data-layer="places" checked> Place names</label>
           <label><input type="checkbox" data-layer="grid" checked> Latitude and longitude</label>
-          <p>Satrapies and nearby communities appear as you zoom in.</p>
+          <p>Satrapies and local context appear as you zoom in.</p>
           <details class="layer-legend">
             <summary>Map key</summary>
             <div class="compact-map" aria-label="Route symbols">
@@ -139,6 +112,14 @@
             <p>Open rings mark approximate regions. Tilted squares mark administrative cities. Filled diamonds mark archaeological sites and communities.</p>
             <ul class="polity-legend" id="polity-legend" aria-label="Expedition territory colors"></ul>
             <p>Political borders show an approximate snapshot around 401 BCE.</p>
+          </details>
+          <details class="layer-research">
+            <summary>Research</summary>
+            <div class="layer-references">
+              <button type="button" id="open-administration" aria-controls="administration-card" aria-expanded="false">Satrapies and seats</button>
+              <button type="button" id="open-route-debate" aria-controls="route-debate" aria-expanded="false">Mount Theches route debate</button>
+              <button type="button" id="open-sources" aria-controls="sources" aria-expanded="false">Sources &amp; map notes</button>
+            </div>
           </details>
         </aside>
         <section class="timeline-panel" id="timeline" tabindex="-1" aria-labelledby="timeline-heading" data-stations-expanded="false">
@@ -156,10 +137,22 @@
               <span id="timeline-book" aria-hidden="true"></span>
             </div>
             <div class="story-nav" role="group" aria-label="Step through the timeline">
-              <button type="button" id="play-route" aria-label="Play itinerary"><span aria-hidden="true">▶</span> <span id="play-label">Play</span></button>
-              <button type="button" class="timeline-step" id="previous-stop" aria-label="Previous stop" title="Previous stop">‹</button>
-              <button type="button" class="timeline-step" id="next-stop" aria-label="Next stop" title="Next stop">›</button>
-              <button type="button" id="playback-settings-toggle" class="icon-button" aria-controls="playback-settings" aria-expanded="false" aria-label="Playback settings" title="Playback settings">···</button>
+              <button type="button" id="play-route" aria-label="Play itinerary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path id="play-icon" d="M9 5.8a.8.8 0 0 0-1.2.7v11a.8.8 0 0 0 1.2.7l9-5.5a.8.8 0 0 0 0-1.4Z"/>
+                  <path id="pause-icon" d="M8 5h3v14H8zm5 0h3v14h-3z" hidden/>
+                </svg>
+                <span id="play-label">Play</span>
+              </button>
+              <button type="button" class="timeline-step" id="previous-stop" aria-label="Previous stop" title="Previous stop">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+              </button>
+              <button type="button" class="timeline-step" id="next-stop" aria-label="Next stop" title="Next stop">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+              </button>
+              <button type="button" id="playback-settings-toggle" class="icon-button" aria-controls="playback-settings" aria-expanded="false" aria-label="Playback settings" title="Playback settings">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M4 7h7m4 0h5M4 17h3m4 0h9"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+              </button>
               <button type="button" id="stations-toggle" aria-controls="journey-stations" aria-expanded="false" aria-label="Show all stops" title="Show all stops"><span class="stations-glyph" aria-hidden="true"></span><span class="stations-label">Stops</span></button>
             </div>
           </div>
@@ -167,20 +160,20 @@
         </section>
         <aside id="world-focus-card" class="world-focus-card" aria-labelledby="world-focus-title" hidden>
           <div class="landmark-card-head">
-            <h2 id="world-focus-title" tabindex="-1"></h2>
-            <button type="button" id="close-world-detail" aria-label="Close map details">×</button>
+            <div class="world-card-identity">
+              <p class="world-card-category" hidden></p>
+              <h2 id="world-focus-title" tabindex="-1"></h2>
+            </div>
+            <button type="button" class="atlas-dismiss" id="close-world-detail" aria-label="Close map details" title="Close map details">×</button>
           </div>
-          <p></p>
-          <div class="world-entry-actions">
-            <button type="button" id="world-return">Return to route</button>
-            <button type="button" id="world-copy-link" class="copy-link-btn">Copy link</button>
-            <a>Source</a>
-          </div>
+          <p class="world-card-lede"></p>
+          <a class="world-card-source">Source</a>
+          <div id="world-context" class="world-context" hidden></div>
         </aside>
         <aside id="landmark-card" class="landmark-card" aria-labelledby="landmark-card-title" hidden>
           <div class="landmark-card-head">
             <h2 id="landmark-card-title" tabindex="-1"></h2>
-            <button type="button" id="landmark-card-close" aria-label="Close feature details">×</button>
+            <button type="button" class="atlas-dismiss" id="landmark-card-close" aria-label="Close feature details" title="Close feature details">×</button>
           </div>
           <p id="landmark-card-note"></p>
           <a id="landmark-card-link" target="_blank" rel="noopener">Read passage</a>
@@ -188,7 +181,7 @@
         <aside class="map-inspector route-debate" id="route-debate" aria-labelledby="route-debate-title" hidden>
           <header>
             <h2 id="route-debate-title" tabindex="-1">Where was Mount Theches?</h2>
-            <button type="button" id="close-route-debate" aria-label="Close route debate">×</button>
+            <button type="button" class="atlas-dismiss" id="close-route-debate" aria-label="Close route debate" title="Close route debate">×</button>
           </header>
           <ul aria-label="Routes on the map">
             <li><i class="debate-route-swatch" aria-hidden="true"></i><strong>Via İskobel</strong> · Atlas route</li>
@@ -200,7 +193,7 @@
         <aside class="map-inspector administration-card" id="administration-card" aria-labelledby="administration-title" hidden>
           <header>
             <h2 id="administration-title" tabindex="-1">Satrapies and seats</h2>
-            <button type="button" aria-label="Close satrapies and seats">×</button>
+            <button type="button" class="atlas-dismiss" aria-label="Close satrapies and seats" title="Close satrapies and seats">×</button>
           </header>
           <label class="administration-directory">
             <span>Place or region</span>
@@ -210,6 +203,7 @@
         </aside>
         <article class="story-panel" id="story-panel" aria-labelledby="stop-title">
           <div id="story-content"></div>
+          <button type="button" class="atlas-dismiss story-dismiss" id="close-story-preview" aria-label="Close scene preview" title="Close scene preview">×</button>
         </article>
       </div>
       <aside class="glass-popover playback-menu" id="playback-settings" aria-label="Playback settings" hidden>
@@ -230,7 +224,7 @@
     <aside class="source-notes" id="sources" aria-labelledby="sources-heading" hidden>
       <header class="source-panel-header">
         <h2 id="sources-heading" tabindex="-1">Sources &amp; map notes</h2>
-        <button type="button" class="atlas-dismiss" id="close-sources" aria-label="Close sources">×</button>
+        <button type="button" class="atlas-dismiss" id="close-sources" aria-label="Close sources" title="Close sources">×</button>
       </header>
       <div class="notes-grid">
         <article>
@@ -278,13 +272,19 @@
         <h2 id="image-viewer-title"></h2>
       </div>
       <div class="scene-reader-actions">
-        <button type="button" id="reader-expand" class="reader-expand" hidden>Expand</button>
-        <button type="button" id="reader-copy-link" class="copy-link-btn" title="Copy link to this stop">Link</button>
         <nav aria-label="Read adjacent scenes">
-          <button type="button" id="reader-previous" aria-label="Previous scene">‹</button>
-          <button type="button" id="reader-next" aria-label="Next scene">›</button>
+          <button type="button" id="reader-previous" aria-label="Previous scene" title="Previous scene">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+          </button>
+          <button type="button" id="reader-next" aria-label="Next scene" title="Next scene">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+          </button>
         </nav>
-        <form method="dialog"><button type="submit" aria-label="Close scene and return to map" autofocus>Close</button></form>
+        <button type="button" id="reader-expand" class="reader-expand" aria-label="Expand scene" title="Expand scene" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h6v6m0-6-6 6M11 19H5v-6m0 6 6-6"/></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M19 5l-6 6m0-6v6h6M5 19l6-6m0 6v-6H5"/></svg>
+        </button>
+        <form method="dialog"><button type="submit" class="atlas-dismiss" aria-label="Close scene and return to map" title="Close scene" autofocus>×</button></form>
       </div>
     </header>
     <figure>

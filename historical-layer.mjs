@@ -121,13 +121,12 @@ function possiblyVisible(shape, view) {
     && center.y + reach >= 0 && center.y - reach <= view.height;
 }
 
-export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAdministration, onSelectNeighbor } = {}) {
+export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAdministration } = {}) {
   const holder = element('g', 'historical-layer');
   const territories = element('g', 'political-territories');
   territories.setAttribute('aria-hidden', 'true');
   const territoryNames = element('g', 'political-names');
   const seats = element('g', 'administrative-seats');
-  const neighbors = element('g', 'neighboring-places');
   const worldSites = element('g', 'world-map-sites');
   const genericNames = new Map(Array.from(map.querySelectorAll('.map-label.land'), node => [node.textContent, node]));
 
@@ -169,14 +168,12 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
   function makeAnchor(administration) {
     const { id, kind, coords } = administration;
     const isWorldSite = ['polity', 'site', 'community'].includes(kind);
-    const isNeighbor = kind === 'local' || kind === 'context';
-    const isAdministration = !isWorldSite && !isNeighbor;
+    const isAdministration = !isWorldSite;
     const group = element('g', `historical-point ${kind}`);
+    if (isWorldSite) group.dataset.place = id;
     group.setAttribute('display', 'none');
-    const hasMarker = isWorldSite || isAdministration || kind === 'local';
     const activate = isWorldSite ? trigger => onSelectWorldSite(id, trigger)
-      : isAdministration ? trigger => onSelectAdministration(id, trigger)
-        : trigger => onSelectNeighbor(administration, trigger);
+      : trigger => onSelectAdministration(id, trigger);
     let symbol;
     if (isAdministration) group.dataset.administration = id;
     if (kind === 'province') {
@@ -191,10 +188,6 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
       symbol.setAttribute('height', '5');
       symbol.setAttribute('transform', 'rotate(45)');
     }
-    if (kind === 'local') {
-      symbol = element('circle', 'neighbor-point');
-      symbol.setAttribute('r', '2.6');
-    }
     if (isWorldSite) {
       symbol = element(kind === 'polity' ? 'circle' : 'path', 'world-site-point');
       if (kind === 'polity') symbol.setAttribute('r', '3.6');
@@ -204,17 +197,20 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
       group.append(element('title', '', administration.name), symbol);
       targets.register(symbol, activate, { name: administration.name, pin: true, keyNode: group });
     }
-    const name = element('text', 'administration-name', administration.name);
+    const name = element('text', 'administration-name', administration.shortLabel ?? administration.name);
     name.setAttribute('visibility', 'hidden');
     group.append(name);
     targets.register(name, activate, { name: administration.name, keyboard: !symbol });
     if (symbol) name.setAttribute('aria-hidden', 'true');
-    const parent = isWorldSite ? worldSites : isNeighbor ? neighbors : seats;
+    const parent = isWorldSite ? worldSites : seats;
     parent.append(group);
     return {
-      id, stopId: administration.stopId, coords, group, isWorldSite, isAdministration, hasMarker, label: name, shown: false,
+      id, stopId: administration.stopId, coords, group, isWorldSite, isAdministration, hasMarker: Boolean(symbol), label: name, shown: false,
       overview: administration.overview ?? kind === 'polity',
-      duplicate: isWorldSite ? undefined : genericNames.get(administration.name),
+      minScale: administration.minScale ?? 0,
+      replacesAdministration: administration.replacesAdministration,
+      regional: administration.regional,
+      duplicate: !isWorldSite || administration.regional ? genericNames.get(administration.name) : undefined,
     };
   }
 
@@ -225,7 +221,7 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
     const anchor = makeAnchor(entry);
     (anchor.isAdministration ? administrativeAnchors : anchors).push(anchor);
   }
-  holder.append(territories, seats, neighbors, worldSites, territoryNames);
+  holder.append(territories, seats, worldSites, territoryNames);
   map.append(holder);
   let lastProjection;
 
@@ -265,12 +261,12 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
       lastProjection = projection;
     }
 
-    const neighborsVisible = layers.neighbors && view.scale > .33;
     const worldSitesVisible = layers.worldSites !== false;
-    neighbors.style.display = neighborsVisible ? '' : 'none';
-    worldSites.style.display = worldSitesVisible ? '' : 'none';
+    const contextVisible = layers.context !== false;
+    worldSites.style.display = worldSitesVisible || contextVisible ? '' : 'none';
     drawAnchors(anchors, view, layers, visibleStopIds, {
-      markers, labels, layerVisible: anchor => anchor.isWorldSite ? worldSitesVisible : neighborsVisible,
+      markers, labels, layerVisible: anchor => (anchor.regional ? contextVisible : worldSitesVisible)
+        && !(anchor.replacesAdministration && layers.administration && view.scale > .52 && !view.worldFocused),
     });
     return { markers, labels };
   }
@@ -282,7 +278,8 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
       const { id, stopId, group, label, isWorldSite, hasMarker, overview, duplicate } = anchor;
       const focused = id === view.focusId;
       const duplicateStop = stopId && visibleStopIds?.has(stopId);
-      const point = layerVisible(anchor) && (focused || !duplicateStop) ? view.locate(anchor.coords) : null;
+      const point = layerVisible(anchor) && (focused || (!duplicateStop && view.scale >= anchor.minScale))
+        ? view.locate(anchor.coords) : null;
       const symbol = point && hasMarker ? markerBounds(point, focused ? 10 : 6) : undefined;
       const blocked = symbol && !focused && protectedBounds.some(box => boxesOverlap(box, symbol));
       const shown = Boolean(point && onScreen(point, view) && !blocked && (layers.places !== false || hasMarker));
@@ -301,7 +298,7 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
         labels.push({
           node: label, point, origin: point, replaces: duplicate,
           offsets: hasMarker ? pointLabelOffsets : areaLabelOffsets,
-          priority: focused ? 145 : isWorldSite ? (routeLabelScale(view) ? 53 : 75) : 93,
+          priority: focused ? 145 : anchor.regional ? 89 : isWorldSite ? (routeLabelScale(view) ? 53 : 75) : 93,
         });
       } else {
         label.setAttribute('visibility', 'hidden');

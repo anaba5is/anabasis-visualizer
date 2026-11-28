@@ -5,8 +5,6 @@ import { campaignAdministration, satrapiesSource } from './campaign-administrati
 const cliopatria = 'https://github.com/Seshat-Global-History-Databank/cliopatria/releases/tag/v0.2.2';
 const egypt = 'https://www.cambridge.org/core/books/abs/cambridge-ancient-history/egypt-404332-bc/7B70F72C3389EB2B29D646F7BAA6318D';
 const cyprus = 'https://www.iranicaonline.org/articles/cyprus-achaemenid/';
-const greekCities = 'https://assets.cambridge.org/97805218/50490/excerpt/9780521850490_excerpt.pdf';
-const anabasis = (book, chapter) => `https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_${book}/Chapter_${chapter}`;
 
 export const politicalRegions = [
   {
@@ -49,29 +47,7 @@ export const politicalRegions = [
   },
 ];
 
-export const administrations = [
-  ...campaignAdministration,
-  {
-    id: 'salamis-cyprus', name: 'Salamis, Cyprus', kind: 'local', coords: [33.90, 35.18], source: cyprus,
-    note: 'Chief city of Evagoras I. The empire generally left Cyprus’s local kings in place, and the island’s relationship to the Great King varied.',
-  },
-  {
-    id: 'egypt-in-revolt', name: 'Egypt in revolt', kind: 'context', coords: [30.77, 30.96], source: egypt,
-    note: 'Amyrtaeus came to power in the Nile Delta around 404 BCE. Documents still recognize Artaxerxes II at Elephantine in 401 BCE.',
-  },
-  {
-    id: 'carduchians', name: 'Carduchians', kind: 'context', coords: [42.68, 37.58], source: anabasis(3, 5),
-    note: 'Xenophon says these mountain communities were outside the Great King’s authority. Their exact territory is unknown.',
-  },
-  {
-    id: 'athens', name: 'Athens', kind: 'local', coords: [23.73, 37.97], source: greekCities,
-    note: 'Greek city-state and Xenophon’s home. The democracy returned in 403 BCE after Sparta’s defeat of Athens in the Peloponnesian War.',
-  },
-  {
-    id: 'sparta', name: 'Sparta', kind: 'local', coords: [22.43, 37.08], source: greekCities,
-    note: 'Leading Greek city-state after the Peloponnesian War. The surviving mercenaries eventually came under the Spartan commander Thibron.',
-  },
-];
+export const administrations = campaignAdministration;
 
 export const historicalSources = [
   {

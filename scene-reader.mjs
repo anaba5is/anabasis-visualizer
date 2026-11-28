@@ -1,15 +1,42 @@
 import { journeyChapters, stops } from './story.mjs';
-import { writeAtlasLocation } from './atlas-location.mjs';
 import { scenes } from './scenes.mjs';
 import { html, link } from './dom.mjs';
 import { expeditionContext, sceneContext } from './scene-context.mjs';
 import { stopCircumstances } from './expedition-context.mjs';
 import { placeAndBook, formatStopDate } from './journey-format.mjs';
 import { primaryQuotes, stopMetrics } from './expedition-metrics.mjs';
-import { figures, stopFigures } from './expedition-figures.mjs?v=field-atlas-2';
+import { figures, stopFigures } from './expedition-figures.mjs?v=people-atlas';
+import { regionalContext } from './regional-context.mjs?v=people-atlas';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MAX_ELEVATION = 2300;
+const scenePlaceFocus = {
+  sardis: 'sardis-lydia', tarsus: 'tarsus-cilicia', thapsacus: 'thapsacus-euphrates',
+  cunaxa: 'achaemenid-empire', 'great-zab': 'achaemenid-empire', mespila: 'upper-tigris-assyria',
+  'carduchian-mountains': 'carduchian-country', 'armenian-highlands': 'armenian-uplands',
+  'mount-theches': 'colchis', trapezus: 'sinope', cotyora: 'paphlagonia', calpe: 'heraclea',
+  byzantium: 'byzantium-straits', salmydessus: 'thracian-coast', pergamum: 'ionia',
+};
+
+function scenePlaceLinks(stopId, openPlace) {
+  const places = regionalContext.filter(place => place.relatedStops?.includes(stopId));
+  if (!openPlace || !places.length) return null;
+  const primary = places.find(place => place.id === scenePlaceFocus[stopId]);
+  const ordered = [primary, ...places.filter(place => place !== primary)].filter(Boolean);
+  const nav = html('nav', 'reader-place-context');
+  nav.setAttribute('aria-label', 'Related places');
+  nav.append(html('h3', '', 'Related places'));
+  const actions = html('div', 'reader-place-links');
+  for (const place of ordered.slice(0, 3)) {
+    const control = html('button', '', place.name);
+    control.type = 'button';
+    control.dataset.placeHistory = place.id;
+    control.addEventListener('click', () => openPlace(place.id, control));
+    actions.append(control);
+  }
+  nav.append(actions);
+  return nav;
+}
 
 function svgEl(tag, attrs = {}, text = '') {
   const node = document.createElementNS(SVG_NS, tag);
@@ -154,7 +181,11 @@ function buildFiguresSection(stopId, openPeople) {
   const browse = html('button', 'reader-cast-link', 'Browse people');
   browse.type = 'button';
   browse.setAttribute('aria-haspopup', 'dialog');
-  browse.addEventListener('click', () => openPeople({ trigger: browse, inScene: true }));
+  browse.addEventListener('click', event => openPeople({
+    trigger: browse,
+    inScene: true,
+    focusSearch: event.pointerType !== 'touch',
+  }));
   header.append(html('h3', 'figures-heading', 'In this scene'), browse);
 
   const strip = html('div', 'figure-strip');
@@ -163,7 +194,8 @@ function buildFiguresSection(stopId, openPeople) {
     if (!person) continue;
     const button = html('button', 'figure-card');
     button.type = 'button';
-    button.setAttribute('aria-haspopup', 'dialog');
+    button.dataset.person = id;
+    button.setAttribute('aria-controls', 'person-profile');
     const frame = html('span', 'figure-thumb');
     frame.dataset.surface = person.surface ?? (person.mount ? 'mount' : 'bleed');
     if (person.mount) frame.style.setProperty('--portrait-mount', person.mount);
@@ -187,7 +219,7 @@ function buildFiguresSection(stopId, openPeople) {
 }
 
 export function createSceneReader(dialog, {
-  index, select, pause, fallbackFocus, onLayout, openPeople, openRouteDebate,
+  index, select, pause, fallbackFocus, onLayout, openPeople, openRouteDebate, openPlace,
 }) {
   const readerFigure = dialog.querySelector('figure');
   const readerImage = dialog.querySelector('img');
@@ -199,21 +231,23 @@ export function createSceneReader(dialog, {
   const readerPrevious = dialog.querySelector('#reader-previous');
   const readerNext = dialog.querySelector('#reader-next');
   const readerExpand = dialog.querySelector('#reader-expand');
-  const readerCopyLink = dialog.querySelector('#reader-copy-link');
+  const [expandIcon, collapseIcon] = readerExpand.querySelectorAll('svg');
   const desktop = matchMedia('(min-width: 52.01rem) and (min-height: 30.01rem), (min-width: 70.01rem)');
   let opener;
   let restoreOnClose = true;
   let renderedIndex;
-  let copyFeedbackTimer;
+  let pressedBackdrop = false;
   readerTitle.tabIndex = -1;
-  readerCopyLink?.setAttribute('aria-label', 'Copy link to this stop');
 
   function syncExpandButton() {
-    if (!readerExpand) return;
     const isSheet = dialog.dataset.presentation === 'sheet';
     readerExpand.hidden = !isSheet;
     const expanded = dialog.dataset.expanded === 'true';
-    readerExpand.textContent = expanded ? 'Collapse' : 'Expand';
+    const label = expanded ? 'Collapse scene' : 'Expand scene';
+    readerExpand.setAttribute('aria-label', label);
+    readerExpand.title = label;
+    expandIcon.toggleAttribute('hidden', expanded);
+    collapseIcon.toggleAttribute('hidden', !expanded);
   }
 
   function notifyLayout() {
@@ -256,6 +290,8 @@ export function createSceneReader(dialog, {
     readerLead.replaceChildren(html('h3', '', stop.title), html('p', '', stop.summary));
     const circumstances = stopCircumstances[stop.id];
     if (circumstances) readerLead.append(circumstancesNote(circumstances, circumstancesOpen));
+    const places = scenePlaceLinks(stop.id, openPlace);
+    if (places) readerLead.append(places);
 
     if (lead) readerLead.append(html('p', 'reader-detail-intro', lead[1]));
 
@@ -321,36 +357,21 @@ export function createSceneReader(dialog, {
     dialog.close();
   }
 
-  function step(delta) {
+  function step(delta, control) {
     const next = index() + delta;
     if (!stops[next]) return;
     select(next);
-    readerTitle.focus({ preventScroll: true });
+    const target = control?.disabled ? (delta > 0 ? readerPrevious : readerNext) : (control ?? readerTitle);
+    target.focus({ preventScroll: true });
   }
 
-  readerExpand?.addEventListener('click', () => {
+  readerExpand.addEventListener('click', () => {
     dialog.dataset.expanded = dialog.dataset.expanded === 'true' ? 'false' : 'true';
     syncExpandButton();
     notifyLayout();
   });
-  readerCopyLink?.addEventListener('click', async () => {
-    const url = new URL(writeAtlasLocation('stop', stops[index()].id), location.href);
-    try {
-      await navigator.clipboard.writeText(url.href);
-      readerCopyLink.textContent = 'Copied';
-      readerCopyLink.setAttribute('aria-label', 'Link copied');
-    } catch {
-      readerCopyLink.textContent = 'Copy failed';
-      readerCopyLink.setAttribute('aria-label', 'Copy failed. Try again');
-    }
-    clearTimeout(copyFeedbackTimer);
-    copyFeedbackTimer = setTimeout(() => {
-      readerCopyLink.textContent = 'Link';
-      readerCopyLink.setAttribute('aria-label', 'Copy link to this stop');
-    }, 1500);
-  });
-  readerPrevious.addEventListener('click', () => step(-1));
-  readerNext.addEventListener('click', () => step(1));
+  readerPrevious.addEventListener('click', () => step(-1, readerPrevious));
+  readerNext.addEventListener('click', () => step(1, readerNext));
   dialog.addEventListener('close', () => {
     if (dialog.open) return;
     notifyLayout();
@@ -360,11 +381,16 @@ export function createSceneReader(dialog, {
     }
     restoreOnClose = true;
   });
-  dialog.addEventListener('click', event => {
-    if (isSideOpen() || event.target !== dialog) return;
+  function onBackdrop(event) {
+    if (isSideOpen() || event.target !== dialog) return false;
     const box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right
-      || event.clientY < box.top || event.clientY > box.bottom) close();
+    return event.clientX < box.left || event.clientX > box.right
+      || event.clientY < box.top || event.clientY > box.bottom;
+  }
+  dialog.addEventListener('pointerdown', event => { pressedBackdrop = onBackdrop(event); });
+  dialog.addEventListener('click', event => {
+    if (pressedBackdrop && onBackdrop(event)) close();
+    pressedBackdrop = false;
   });
   dialog.addEventListener('keydown', event => {
     if (event.defaultPrevented) return;
@@ -376,7 +402,8 @@ export function createSceneReader(dialog, {
     if (event.target.closest('input, select, textarea, [contenteditable]')) return;
     if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
       event.preventDefault();
-      step(event.key === 'ArrowRight' ? 1 : -1);
+      const control = event.target === readerPrevious || event.target === readerNext ? event.target : undefined;
+      step(event.key === 'ArrowRight' ? 1 : -1, control);
     }
   });
   desktop.addEventListener('change', () => {
@@ -386,18 +413,18 @@ export function createSceneReader(dialog, {
   });
 
   return {
-    open(trigger) {
+    open(trigger, { expanded = false, scrollTop = 0 } = {}) {
       pause();
       opener = trigger;
       restoreOnClose = true;
-      if (!desktop.matches) dialog.dataset.expanded = 'false';
+      if (!desktop.matches) dialog.dataset.expanded = String(expanded);
       render(index(), true);
       if (!dialog.open) show();
       else {
         syncExpandButton();
         notifyLayout();
       }
-      dialog.scrollTop = 0;
+      dialog.scrollTop = scrollTop;
       readerTitle.focus({ preventScroll: true });
     },
     update(i) {

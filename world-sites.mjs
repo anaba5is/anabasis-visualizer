@@ -1,3 +1,5 @@
+import { aegeanOverview } from './regional-context.mjs?v=people-atlas';
+
 export const americanAndOceanianSites = [
   {
     id: 'adena-ohio', name: 'Adena communities', group: 'americas', kind: 'community',
@@ -50,6 +52,7 @@ export const americanAndOceanianSites = [
 ];
 
 export const worldViews = [
+  aegeanOverview,
   { id: 'europe', name: 'Europe', coords: [13, 44], scale: .38, note: 'Greek, Thracian, Macedonian, Italic, and Iron Age European centers around 401 BCE.' },
   { id: 'africa', name: 'Africa', coords: [17, 14], scale: .25, note: 'Punic North Africa, Napatan Kush, Egypt in revolt, and West African communities.' },
   { id: 'west-asia', name: 'West Asia', coords: [46, 31], scale: .38, note: 'The Achaemenid Empire and South Arabian kingdoms at the outset of Cyrus’s march.' },

@@ -24,7 +24,13 @@ The outlines adapt Cliopatria v0.2.2 by James S. Bennett, Erin Mutch, Andrew Tol
 
 The Cliopatria frame covering 401 BCE shades the whole of Egypt as Persian. Around 401 BCE Amyrtaeus already held power in the Delta, while documents still recognized the Persian king at Elephantine. To leave the transition area unshaded, the later Egyptian footprint from Cliopatria’s 383–367 BCE frame was subtracted from the imperial polygon as a mask. Four small fragments near Suez and the eastern Delta were removed as artifacts of the subtraction. The resulting edge marks the margin of the shading in this atlas. Egypt has a context pin. [Cambridge Ancient History on Egypt, 404–332 BCE](https://www.cambridge.org/core/books/abs/cambridge-ancient-history/egypt-404332-bc/7B70F72C3389EB2B29D646F7BAA6318D)
 
-Athens and Sparta are shown as individual city-states. The Achaemenid outline includes Cyprus to indicate the island’s general position in the imperial sphere, with a marker at Salamis for the local authority of Evagoras. [The Greek City States](https://assets.cambridge.org/97805218/50490/excerpt/9780521850490_excerpt.pdf) · [Antigoni Zournatzi on Cyprus](https://www.iranicaonline.org/articles/cyprus-achaemenid/)
+Individual city-states use settlement points. Broad regions such as Arcadia, Ionia, and Colchis use representative points. The Achaemenid outline includes Cyprus to indicate the island’s general position in the imperial sphere, with a marker at Salamis for the local authority of Evagoras. [The Greek City States](https://assets.cambridge.org/97805218/50490/excerpt/9780521850490_excerpt.pdf) · [Antigoni Zournatzi on Cyprus](https://www.iranicaonline.org/articles/cyprus-achaemenid/)
+
+## People and regional chronology
+
+The biographies identify the meaning of each map marker. A home community can be attested even when a birthplace is unknown. Government seats, documented events, and regional associations are labeled in the profile. Evidence images distinguish surviving likenesses, attributed images, and objects that illustrate someone’s world. Citations accompany the location, biography, and artwork. [Biographical records](figure-context.mjs) · [Image credits](expedition-figures.mjs)
+
+The Aegean overview and 34 place histories connect events before, around, and after the expedition. The notes cover Greek poleis, Macedon, Thrace, Ionia, Persian rule, and regions along the retreat. The account of the Macedonian court preserves the uncertainty around the move from Aigai to Pella. [Regional records](regional-context.mjs) · [Hellenic Ministry of Culture on Pella](https://culturalegnatia.culture.gov.gr/en/route-stops/pella/)
 
 ## Administrative geography
 
@@ -35,7 +41,7 @@ Rounded site coordinates locate the ancient places at map scale. For example, th
 
 ## World coverage around 401 BCE
 
-The world map adds 12 reviewed outlines to the three expedition polities. It also marks 27 political centers, archaeological sites, and communities. **World view** rotates to seven geographic regions, and the world index links each entry to its source.
+The world map adds 12 reviewed outlines to the three expedition polities. It also marks political centers, archaeological sites, and communities, with details appearing as the globe zooms in. The region picker under **Layers** opens eight geographic views. Map labels and pins open the relevant histories and sources.
 
 The outlines use Cliopatria v0.2.2 records whose inclusive date range covers 401 BCE. The generation script filters composite duplicates, generalizes geometry, and preserves closed rings and holes. The displayed selection excludes records with strong chronological or geographic conflicts. The catalogue links interpretive sources as well as the dataset attribution. [Bennett et al., *Scientific Data*](https://doi.org/10.1038/s41597-025-04516-9) · [Cliopatria v0.2.2](https://github.com/Seshat-Global-History-Databank/cliopatria/releases/tag/v0.2.2) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 

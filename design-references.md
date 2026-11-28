@@ -1,6 +1,6 @@
 # Design references
 
-Five references for the globe, timeline, and illustrated route in Anabasis Visualizer. The design ideas describe patterns to carry forward as the site develops.
+References for the globe, timeline, people, and illustrated expedition in Anabasis Atlas.
 
 ## Ancient Earth
 
@@ -22,9 +22,17 @@ Let readers follow one leg at a time. Give the current leg more visual weight wh
 
 ## Ostellus Atlas
 
-The atlas ties a large pannable map to a bottom timeline with zoomable time intervals. Events open more detail on demand, and links can specify the map center and zoom. [Ostellus Atlas reference view](https://atlas.ostellus.com/en/?zoom=3&lat=34.09640095616637&lon=52.86631843590226) · [Documented map and timeline examples](https://kartdok.staatsbibliothek-berlin.de/servlets/MCRFileNodeServlet/kartdok_derivate_00000668/Evaluating-Spatial-Visualisations-for-DigiKAR.pdf#page=102)
+The atlas ties a pannable map to a bottom event timeline. The date, map center, and zoom stay in the URL. Its evidence notes describe the basis for displayed borders. [Ostellus Atlas reference view](https://atlas.ostellus.com/en/?zoom=4&lat=38.7471855592977&lon=47.338527481224446&date=2022-02-24&rf=2012-02-24&rt=2032-02-24) · [About Ostellus Atlas](https://atlas.ostellus.com/en/about)
 
-Keep the route visible when the timeline changes. Offer a consistent route overview so readers can return from a close-up or a freely rotated globe without losing their place in the story.
+Give people and geographic profiles a link that restores the selected record. Label historical periods inside the place notes while keeping political outlines tied to their documented snapshot around 401 BCE.
+
+## Historica
+
+Historica documents a map-first design with an adjustable time range and labels that change with zoom. In this atlas, show more regional points at campaign scale and keep historical notes alongside the map. [Historica map](https://map.historica.org/) · [Map design and zoom behavior](https://www.historica.org/blog/6000-years-of-human-history-major-historica-map-update)
+
+## Ages of Europe
+
+The portrait cabinet gives each figure a medallion, a role, and an evidence view. Justinian’s entry puts the surviving San Vitale mosaic alongside a reconstruction. In this atlas, keep the circular image and evidence caption together. Use historically documented objects as visual context where an identifiable likeness is absent. [Justinian’s portrait and evidence](https://agesofeurope.eu/portraits#justinian) · [Portrait methods](https://agesofeurope.eu/about)
 
 ## Chronas
 

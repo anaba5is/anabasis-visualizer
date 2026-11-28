@@ -6,17 +6,18 @@ import { mapLabels, routeWaypoints, uncertainLegs, seaLegs, routeLandmarks, alte
 import { createGlobe, createProjector, keepPointInFrame } from './globe.mjs?v=field-atlas-2';
 import { makeTimeline } from './timeline.mjs?v=scholarly';
 import { createPlayback } from './playback.mjs';
-import { addHistoricalLayer } from './historical-layer.mjs?v=map-touch';
-import { historicalSources, politicalRegions } from './historical-data.mjs?v=scholarly';
+import { addHistoricalLayer } from './historical-layer.mjs?v=people-atlas';
+import { historicalSources, politicalRegions } from './historical-data.mjs?v=people-atlas';
 import { createAdministrationPanel } from './administration-panel.mjs?v=scholarly';
 import { createMapLabels, pointLabelOffsets } from './map-labels.mjs?v=scholarly';
 import { markerBounds } from './label-geometry.mjs?v=scholarly';
 import { connectPopover } from './popover.mjs?v=atlas-controls';
-import { readAtlasLocation, writeAtlasLocation } from './atlas-location.mjs';
-import { connectWorldPanel } from './world-panel.mjs?v=atlas-controls';
+import { readAtlasLocation, writeAtlasLocation } from './atlas-location.mjs?v=people-atlas';
+import { connectWorldPanel } from './world-panel.mjs?v=atlas-folios';
+import { regionalContext } from './regional-context.mjs?v=people-atlas';
 import { html, link } from './dom.mjs';
-import { createSceneReader } from './scene-reader.mjs?v=atlas-controls';
-import { createPeoplePanel } from './people-panel.mjs?v=field-atlas-2';
+import { createSceneReader } from './scene-reader.mjs?v=quiet-controls';
+import { createPeoplePanel } from './people-panel.mjs?v=atlas-folios';
 import { bookFor, placeAndBook, formatStopDate } from './journey-format.mjs';
 import { fitMapViewport } from './map-viewport.mjs?v=field-atlas-2';
 import { createMapLinework, linePath } from './map-linework.mjs?v=scholarly';
@@ -24,6 +25,9 @@ import { createMapTargets } from './map-targets.mjs?v=map-touch';
 import { geographicNote, nearbyMapFeature, rangeAxes } from './map-features.mjs?v=map-touch';
 import { cameraForAnchor, mapCoordinateAt } from './map-pinch.mjs?v=map-touch';
 import { primaryQuotes } from './expedition-metrics.mjs?v=storytelling-v6';
+
+const regionalPlaceIds = new Set(regionalContext.map(place => place.id));
+const regionalSeats = new Set(['miletus-ionia', 'sardis-lydia', 'tarsus-cilicia']);
 
 const phases = [
   { name: 'March inland', color: '#f1b66f', timelineColor: '#a4662a' },
@@ -61,6 +65,7 @@ const bordersEra = find('#borders-era');
 const mapModes = find('.map-mode');
 const mapTools = find('.map-controls');
 const worldCard = find('#world-focus-card');
+const worldCloseButton = find('#close-world-detail');
 const landmarkCard = find('#landmark-card');
 const landmarkCardTitle = find('#landmark-card-title');
 const landmarkCardNote = find('#landmark-card-note');
@@ -89,8 +94,6 @@ const timelinePanel = find('.timeline-panel');
 const phaseControls = find('#phase-controls');
 const mapKey = find('.map-key');
 const layersToggle = find('#layers-toggle');
-const placesToggle = find('#places-toggle');
-const placesMenu = find('#places-panel');
 const sourcesToggle = find('#open-sources');
 const closeSources = find('#close-sources');
 const peopleToggle = find('#open-people');
@@ -101,11 +104,13 @@ const administrationToggle = find('#open-administration');
 const fullscreen = find('#fullscreen-toggle');
 const timelineBook = find('#timeline-book');
 const playLabel = find('#play-label');
+const playIcon = find('#play-icon');
+const pauseIcon = find('#pause-icon');
 const speedControl = find('#playback-speed');
 const followControl = find('#follow-camera');
 const layers = {
   route: true, terrain: true, borders: true, worldSites: true,
-  administration: true, neighbors: false, altRoute: false, places: true, grid: true,
+  administration: true, context: true, altRoute: false, places: true, grid: true,
 };
 const scaleBar = find('#map-scale');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -134,6 +139,7 @@ let selectedIndex = 0;
 let mode = 'globe';
 let awaitingIntro = true;
 let animation;
+let gliding = false;
 let drawFrame;
 let surface;
 let gesture;
@@ -148,8 +154,11 @@ let viewAtLastDraw;
 let beatProgress = 0;
 let worldFocus;
 let worldReturnHash = '';
+let worldSceneReturn;
 let worldPanel;
 let worldFocusMarker;
+let personFocus;
+let personSession;
 let frameBounds;
 let lastSurfaceView;
 let lastProjectedView;
@@ -269,7 +278,11 @@ function setupRoute() {
       source: match ? `https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_${match[1]}/Chapter_${match[2]}` : undefined,
       citation: match ? `Read Anabasis ${match[1]}.${match[2]}` : undefined,
     };
-    const activate = trigger => showMapNote(note, trigger);
+    const activate = trigger => {
+      if (!regionalPlaceIds.has(landmark.id) || !worldPanel?.selectById(landmark.id, { recenter: false, trigger })) {
+        showMapNote(note, trigger);
+      }
+    };
     const text = svg('text', { class: 'landmark-label', visibility: 'hidden', 'aria-hidden': 'true' }, landmark.name);
     mapTargets.register(dot, activate, { name: landmark.name, pin: true, keyNode: group });
     mapTargets.register(text, activate, { name: landmark.name, keyboard: false });
@@ -281,8 +294,10 @@ function setupRoute() {
 
 function showMapNote(entry, trigger) {
   setPlaying(false);
+  leavePerson();
+  sceneReader.close(false);
+  dismissRouteDebate(false);
   closeLayers();
-  closePlaces();
   closePlaybackSettings();
   administrationPanel.dismiss(false);
   closeWorldDetails(true);
@@ -418,8 +433,12 @@ function sceneFigure(scene) {
 }
 
 function openScene(trigger) {
+  leavePerson();
+  closeWorldDetails(true);
+  administrationPanel.dismiss(false);
+  dismissRouteDebate(false);
+  hideLandmarkCard();
   closeLayers?.();
-  closePlaces?.();
   closePlaybackSettings?.();
   if (!sources.hidden) dismissSources(false);
   sceneReader.open(trigger);
@@ -480,6 +499,7 @@ function frameStopCamera(i) {
 
 function chooseStop(i, { reveal = false } = {}) {
   if (!stops[i]) return;
+  leavePerson();
   administrationPanel.dismiss(false);
   dismissRouteDebate(false);
   hideLandmarkCard();
@@ -541,7 +561,8 @@ function syncPlayButton(playing) {
   const finished = selectedIndex === stops.length - 1 && playback.getProgress() >= 1;
   const label = playing ? 'Pause' : finished ? 'Replay' : 'Play';
   playButton.setAttribute('aria-label', `${label} journey`);
-  playButton.firstElementChild.textContent = playing ? 'Ⅱ' : '▶';
+  playIcon.toggleAttribute('hidden', playing);
+  pauseIcon.toggleAttribute('hidden', !playing);
   playLabel.textContent = label;
 }
 
@@ -570,7 +591,10 @@ function setPlaying(playing) {
     }
     return;
   }
+  leavePerson();
   sceneReader.close(false);
+  hideLandmarkCard();
+  if (!sources.hidden) dismissSources(false);
   if (!routeDebate.hidden || !administrationCard.hidden) {
     dismissRouteDebate(false);
     administrationPanel.dismiss(false);
@@ -610,7 +634,9 @@ function measureCameraFrame() {
   const box = element => layoutBox(element, origin);
   const readerFraming = sceneReader.isSideOpen() || sceneReader.isHalfSheetOpen();
   const scene = readerFraming ? readerDialog : storyPanel;
-  const headers = width < 690 ? [masthead, phaseControls, worldCard] : [masthead, phaseControls];
+  const regionalFocus = worldCard.classList.contains('has-chronology') && !worldCard.hidden;
+  const contextPanel = peoplePanel.isOpen() ? peoplePanel.panel : regionalFocus ? worldCard : scene;
+  const headers = width < 690 && !regionalFocus ? [masthead, phaseControls, worldCard] : [masthead, phaseControls];
   const inspector = routeDebate.hidden ? administrationCard : routeDebate;
   const inspectorBounds = box(inspector);
   const compactInspector = Boolean(inspectorBounds && height <= 450);
@@ -619,7 +645,7 @@ function measureCameraFrame() {
     headers: headers.map(box),
     leadingPanel: width >= 690 || compactInspector ? inspectorBounds : undefined,
     bottomPanel: compactInspector ? box(timelinePanel) : undefined,
-    panels: (compactInspector ? [scene] : [scene, timelinePanel]).map(box),
+    panels: (compactInspector ? [contextPanel] : [contextPanel, timelinePanel]).map(box),
     tools: readerFraming && width < 690 ? [] : [mapKey, mapModes, mapTools].map(box),
     intro: box(intro),
   });
@@ -663,7 +689,7 @@ function draw() {
   const storyMap = !worldFocus && mode === 'route' && view.scale >= .75;
   atlasWindow.classList.toggle('story-map', storyMap);
   view.storyMap = storyMap;
-  const showQuoteContext = !worldFocus && !administrativeFocus && routeDebate.hidden && !sceneReader.isHalfSheetOpen() && mode !== 'globe' && view.scale >= .65;
+  const showQuoteContext = !personFocus && !worldFocus && !administrativeFocus && routeDebate.hidden && !sceneReader.isHalfSheetOpen() && mode !== 'globe' && view.scale >= .65;
   const activeQuote = showQuoteContext ? primaryQuotes[stops[selectedIndex].id] : null;
   const showQuote = Boolean(activeQuote?.mapCallout);
   const visibleQuote = showQuote ? activeQuote : null;
@@ -683,7 +709,7 @@ function draw() {
     surface.draw({ ...view, terrain: layers.terrain });
   }
   viewAtLastDraw = view;
-  const overlayKey = `${projection}|${selectedIndex}|${view.focusId ?? ''}|${storyMap}|${view.readerOpen}|${Object.values(layers).join(',')}`;
+  const overlayKey = `${projection}|${selectedIndex}|${view.focusId ?? ''}|${personFocus?.id ?? ''}|${storyMap}|${view.readerOpen}|${Object.values(layers).join(',')}`;
   if (lastProjectedView === overlayKey) {
     drawTrail(view);
     return;
@@ -721,6 +747,14 @@ function draw() {
     worldFocusMarker.setAttribute('transform', `translate(${focusedPlace.x} ${focusedPlace.y})`);
     obstacles.push(markerBounds(focusedPlace, 10));
   }
+  const personPoint = personFocus ? view.locate(personFocus.context.location.coords) : undefined;
+  const personOnMap = personPoint?.visible && personPoint.x >= 20 && personPoint.x <= view.width - 20
+    && personPoint.y >= 20 && personPoint.y <= view.height - 20;
+  personMapMarker.setAttribute('visibility', personOnMap ? 'visible' : 'hidden');
+  if (personOnMap) {
+    personMapMarker.setAttribute('transform', `translate(${personPoint.x} ${personPoint.y})`);
+    obstacles.push(markerBounds(personPoint, 22));
+  }
 
   altRouteLayer.style.display = layers.altRoute ? '' : 'none';
   if (layers.altRoute) {
@@ -742,6 +776,7 @@ function draw() {
     for (const item of landmarkNodes) {
       const legDistance = Math.abs(indexById.get(item.leg) - selectedIndex);
       const canShow = !(layers.administration && item.id === 'celaenae-park')
+        && !(layers.context && regionalPlaceIds.has(item.id) && view.scale >= .61)
         && (legDistance < 2 || view.scale > detailScale);
       const point = canShow ? view.locate(item.coords) : null;
       const onMap = point?.visible && point.x > 8 && point.x < view.width - 8
@@ -790,6 +825,7 @@ function queueDraw() {
 function stopCameraAnimation() {
   cancelAnimationFrame(animation);
   animation = undefined;
+  gliding = false;
 }
 
 function goTo(target, { duration = 720 } = {}) {
@@ -833,13 +869,24 @@ function dismissIntro() {
 
 function closeWorldDetails(restoreBookmark = false) {
   if (!worldFocus) return;
+  const bookmark = writeAtlasLocation(worldFocus.kind ? 'place' : 'world', worldFocus.id);
   worldFocus = undefined;
-  if (restoreBookmark) history.replaceState(history.state, '', location.pathname + location.search + worldReturnHash);
+  if (restoreBookmark && location.hash === bookmark) {
+    history.replaceState(history.state, '', location.pathname + location.search + worldReturnHash);
+  }
   worldReturnHash = '';
+  worldSceneReturn = undefined;
+  syncWorldClose();
   worldPanel.hide();
   atlasWindow.classList.remove('world-focused');
   frameBounds = undefined;
   queueDraw();
+}
+
+function syncWorldClose() {
+  const label = worldSceneReturn ? 'Back to scene' : 'Close map details';
+  worldCloseButton.setAttribute('aria-label', label);
+  worldCloseButton.title = label;
 }
 
 function setMode(nextMode) {
@@ -869,13 +916,15 @@ function changeZoom(factor, { animate = true } = {}) {
 function glideGlobe(vLon, vLat) {
   if (reducedMotion.matches || Math.hypot(vLon, vLat) < .03) return;
   stopCameraAnimation();
+  gliding = true;
   const step = () => {
     vLon *= .9;
     vLat *= .9;
     camera.lon = wrapLon(camera.lon + vLon);
     camera.lat = clamp(camera.lat + vLat, -83, 83);
     queueDraw();
-    animation = Math.hypot(vLon, vLat) > .02 ? requestAnimationFrame(step) : undefined;
+    gliding = Math.hypot(vLon, vLat) > .02;
+    animation = gliding ? requestAnimationFrame(step) : undefined;
   };
   animation = requestAnimationFrame(step);
 }
@@ -895,12 +944,7 @@ function gestureCenter() {
 }
 
 function resetGesture(canTap) {
-  const center = gestureCenter();
-  const view = getView();
-  gesture = {
-    center, view, canTap, moved: false,
-    anchor: center.gap > 0 ? mapCoordinateAt(surfacePoint(center.x, center.y), view) : undefined,
-  };
+  gesture = { center: gestureCenter(), canTap, moved: false };
 }
 
 function isMapSurface(node) {
@@ -909,7 +953,7 @@ function isMapSurface(node) {
 
 function startPointer(event) {
   if (!isMapSurface(event.target) || event.button !== 0) return;
-  stopCameraAnimation();
+  if (gliding) stopCameraAnimation();
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
   resetGesture(pointers.size === 1);
   if (gesture.canTap) gesture.target = mapTargets.fromNode(event.target);
@@ -933,9 +977,12 @@ function movePointer(event) {
     gesture.moved = true;
     mapFrame.classList.add('dragging');
     setPlaying(false);
+    stopCameraAnimation();
+    gesture.view = getView();
+    const point = surfacePoint(start.x, start.y);
+    const anchor = start.gap || !intro.hidden ? mapCoordinateAt(point, gesture.view) : undefined;
+    gesture.anchor = start.gap ? anchor : undefined;
     if (!intro.hidden) {
-      const point = surfacePoint(start.x, start.y);
-      const anchor = mapCoordinateAt(point, gesture.view);
       dismissIntro();
       const frame = cameraFrame();
       camera.scale = clamp(gesture.view.radius / frame.baseline, frame.world, 4.2);
@@ -1056,8 +1103,10 @@ drawHistoricalLayer = addHistoricalLayer(map, {
   onSelectWorldSite(id, trigger) {
     worldPanel?.selectById(id, { recenter: false, trigger });
   },
-  onSelectAdministration: openAdministration,
-  onSelectNeighbor: showMapNote,
+  onSelectAdministration(id, trigger) {
+    if (regionalSeats.has(id) && worldPanel?.selectById(id, { recenter: false, trigger })) return;
+    openAdministration(id, trigger);
+  },
 });
 setupRoute();
 const drawMapLinework = createMapLinework({
@@ -1072,6 +1121,22 @@ setupMarkers();
 worldFocusMarker = svg('g', { class: 'world-focus-marker', visibility: 'hidden', 'aria-hidden': 'true' });
 worldFocusMarker.append(svg('circle', { r: 10 }), svg('circle', { r: 3.5 }));
 map.append(worldFocusMarker);
+const personClip = svg('clipPath', { id: 'person-map-clip' });
+personClip.append(svg('circle', { r: 18 }));
+const personMapMarker = svg('g', { class: 'person-map-marker', visibility: 'hidden' });
+const personMapTitle = svg('title');
+const personMapMount = svg('circle', { r: 18 });
+const personMapImage = svg('image', {
+  x: -18, y: -18, width: 36, height: 36, 'clip-path': 'url(#person-map-clip)',
+  preserveAspectRatio: 'xMidYMid slice',
+});
+const personMapRing = svg('circle', { r: 19, class: 'person-map-ring' });
+const personMapHit = svg('circle', { r: 20, fill: 'transparent', 'pointer-events': 'all' });
+personMapMarker.append(personClip, personMapTitle, personMapMount, personMapImage, personMapRing, personMapHit);
+mapTargets.register(personMapHit, () => peoplePanel.focus(), {
+  name: 'Read the active profile', pin: true, keyNode: personMapMarker,
+});
+map.append(personMapMarker);
 setupPhases();
 const timeline = makeTimeline(find('#stop-timeline'), stops, phases, chooseStop);
 const stations = find('.route-timeline__viewport');
@@ -1098,22 +1163,122 @@ const playback = createPlayback({
   },
 });
 const peoplePanel = createPeoplePanel({
+  host: atlasWindow,
   selectedStop: () => selectedIndex,
+  relatedPlace(id) {
+    return {
+      xenophon: 'athens', clearchus: 'sparta', proxenus: 'thebes', menon: 'thessaly',
+      cheirisophus: 'sparta', thibron: 'sparta', anaxibius: 'sparta', cyrus: 'sardis-lydia',
+      artaxerxes: 'achaemenid-empire', tissaphernes: 'sardis-lydia', pharnabazus: 'achaemenid-empire',
+      epyaxa: 'tarsus-cilicia', seuthes: 'odrysian-thrace', ariaeus: 'achaemenid-empire',
+      archelaus: 'macedon', lysander: 'sparta', parysatis: 'achaemenid-empire',
+    }[id];
+  },
+  onShow({ id, person, context, trigger, updateHash }) {
+    if (!personSession) {
+      const resumePlace = updateHash && worldFocus ? {
+        id: worldFocus.id, overview: !worldFocus.kind, scrollTop: worldCard.scrollTop,
+        returnHash: worldReturnHash, opener: worldPanel.opener(), sceneReturn: worldSceneReturn,
+      } : null;
+      closeWorldDetails(!resumePlace);
+      personSession = {
+        camera: { ...camera }, mode, introOpen: !intro.hidden,
+        hash: readAtlasLocation(location.hash)?.type === 'person' ? '' : location.hash, trigger, resumePlace,
+        resumeScene: readerDialog.open ? {
+          expanded: readerDialog.dataset.expanded === 'true', scrollTop: readerDialog.scrollTop,
+        } : null,
+      };
+      administrationPanel.dismiss(false);
+      dismissRouteDebate(false);
+      hideLandmarkCard();
+      sceneReader.close(false);
+    }
+    personFocus = { id, context };
+    atlasWindow.classList.add('person-focused');
+    personMapImage.setAttribute('href', './assets/' + person.image);
+    personMapImage.setAttribute('preserveAspectRatio', person.contain ? 'xMidYMid meet' : 'xMidYMid slice');
+    personMapMount.setAttribute('fill', person.mount ?? '#cbbda1');
+    personMapTitle.textContent = `${person.name} · ${context.location.name}`;
+    personMapMarker.setAttribute('aria-label', `Read ${person.name}’s profile. ${context.location.kind}: ${context.location.name}`);
+    if (updateHash) history.replaceState(history.state, '', writeAtlasLocation('person', id));
+    focusPersonLocation(context.location);
+    return personSession.resumeScene ? 'Back to scene' : personSession.resumePlace ? 'Back to place' : 'Close profile';
+  },
+  onHide({ restoreView, restoreFocus }) {
+    const session = personSession;
+    const bookmark = writeAtlasLocation('person', personFocus.id);
+    personFocus = undefined;
+    personSession = undefined;
+    atlasWindow.classList.remove('person-focused');
+    if (location.hash === bookmark) {
+      history.replaceState(history.state, '', location.pathname + location.search + session.hash);
+    }
+    resizeMap();
+    if (restoreView) {
+      stopCameraAnimation();
+      intro.hidden = !session.introOpen;
+      awaitingIntro = session.introOpen;
+      atlasWindow.classList.toggle('journey-opening', session.introOpen);
+      mode = session.mode;
+      Object.assign(camera, session.camera);
+      syncMode();
+      resizeMap();
+      if (session.resumeScene) {
+        sceneReader.open(scenePreviewControl(), session.resumeScene);
+        const sourceId = session.trigger?.dataset.person;
+        const source = sourceId ? readerDialog.querySelector(`[data-person="${sourceId}"]`)
+          : readerDialog.querySelector('.reader-cast-link');
+        source?.focus();
+        return;
+      }
+      if (session.resumePlace) {
+        const { id, overview, returnHash, scrollTop, opener, sceneReturn } = session.resumePlace;
+        const select = overview ? worldPanel.selectViewById : worldPanel.selectById;
+        select(id, { recenter: false, updateHash: false, trigger: opener });
+        worldReturnHash = returnHash;
+        worldSceneReturn = sceneReturn;
+        syncWorldClose();
+        worldCard.scrollTop = scrollTop;
+        const source = [...worldCard.querySelectorAll('button')].find(button => button.textContent === session.trigger?.textContent);
+        (source ?? find('#world-focus-title')).focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (restoreFocus) restoreMapFocus(session.trigger ?? peopleToggle);
+  },
+  onLocate: focusPersonLocation,
+  onReadPlace(id, trigger) {
+    worldPanel.selectById(id, { trigger });
+  },
   onVisitStop(index) {
-    chooseStop(index);
-    if (readerDialog.open) find('#image-viewer-title').focus({ preventScroll: true });
-    else scenePreviewControl().focus({ preventScroll: true });
+    chooseStop(index, { reveal: true });
+    scenePreviewControl().focus({ preventScroll: true });
   },
 });
+
+function focusPersonLocation(place) {
+  dismissIntro();
+  setMode('free');
+  resizeMap();
+  goTo({ lon: place.coords[0], lat: place.coords[1], scale: clamp(camera.scale, .78, 1.12) });
+  announcement.textContent = `${place.kind}: ${place.name}`;
+}
+
+function leavePerson() {
+  if (personFocus) peoplePanel.dismiss({ restoreView: false, restoreFocus: false });
+}
+
 function openPeople(options) {
   setPlaying(false);
   closeLayers();
-  closePlaces();
   closePlaybackSettings();
   if (!sources.hidden) dismissSources(false);
-  peoplePanel.open(options);
+  return peoplePanel.open(options);
 }
-peopleToggle.addEventListener('click', () => openPeople({ trigger: peopleToggle }));
+peopleToggle.addEventListener('click', event => openPeople({
+  trigger: peopleToggle,
+  focusSearch: event.pointerType !== 'touch',
+}));
 
 function scenePreviewControl() {
   const trigger = phoneScene.getClientRects().length ? phoneScene : find('.scene-action');
@@ -1121,7 +1286,7 @@ function scenePreviewControl() {
 }
 
 const administrationPanel = createAdministrationPanel(administrationCard, {
-  fallbackFocus: () => placesToggle,
+  fallbackFocus: () => layersToggle,
   onFocus(entry) {
     administrativeFocus = entry;
     administrationToggle.setAttribute('aria-expanded', 'true');
@@ -1139,11 +1304,12 @@ const administrationPanel = createAdministrationPanel(administrationCard, {
 });
 function openAdministration(id, trigger) {
   setPlaying(false);
-  if (worldFocus) showPreset('route');
+  leavePerson();
+  sceneReader.close(false);
+  closeWorldDetails(true);
   dismissRouteDebate(false);
   hideLandmarkCard();
   closeLayers();
-  closePlaces();
   closePlaybackSettings();
   if (!sources.hidden) dismissSources(false);
   dismissIntro();
@@ -1160,6 +1326,9 @@ const sceneReader = createSceneReader(readerDialog, {
   pause: () => setPlaying(false),
   openPeople,
   openRouteDebate: showRouteDebate,
+  openPlace(id, trigger) {
+    worldPanel.selectById(id, { trigger });
+  },
   onLayout(sideOpen, halfSheet) {
     atlasWindow.classList.toggle('scene-reading', sideOpen);
     atlasWindow.classList.toggle('sheet-reading', Boolean(halfSheet));
@@ -1202,7 +1371,7 @@ function resizeMap() {
 }
 
 const observer = new ResizeObserver(resizeMap);
-for (const node of [mapFrame, masthead, phaseControls, timelinePanel, storyPanel, mapModes, mapTools, routeDebate, administrationCard]) observer.observe(node);
+for (const node of [mapFrame, masthead, phaseControls, timelinePanel, storyPanel, mapModes, mapTools, routeDebate, administrationCard, peoplePanel.panel]) observer.observe(node);
 surface.ready.then(queueDraw);
 queueDraw();
 
@@ -1221,6 +1390,7 @@ function setStationsExpanded(expanded) {
 stationsToggle.addEventListener('click', () => setStationsExpanded(stationsToggle.getAttribute('aria-expanded') !== 'true'));
 timelinePanel.addEventListener('keydown', event => {
   if (event.key === 'Escape' && timelinePanel.dataset.stationsExpanded === 'true') {
+    event.preventDefault();
     setStationsExpanded(false);
     stationsToggle.focus({ preventScroll: true });
   }
@@ -1250,11 +1420,11 @@ followControl.addEventListener('change', () => {
 zoomIn.addEventListener('click', () => changeZoom(1.36));
 zoomOut.addEventListener('click', () => changeZoom(1 / 1.36));
 function showPreset(preset) {
+  leavePerson();
   administrationPanel.dismiss(false);
   dismissRouteDebate(false);
   hideLandmarkCard();
   closeLayers();
-  closePlaces();
   const returningFromWorld = Boolean(worldFocus);
   setPlaying(false);
   dismissIntro();
@@ -1268,11 +1438,19 @@ sceneToggle.addEventListener('click', () => {
     sceneReader.close();
     return;
   }
-  storyPanel.hidden = !storyPanel.hidden;
-  sceneToggle.setAttribute('aria-expanded', String(!storyPanel.hidden));
-  atlasWindow.classList.toggle('scene-hidden', storyPanel.hidden);
-  resizeMap();
+  setStoryPreview(!storyPanel.hidden);
 });
+function setStoryPreview(hidden) {
+  storyPanel.hidden = hidden;
+  sceneToggle.setAttribute('aria-expanded', String(!hidden));
+  atlasWindow.classList.toggle('scene-hidden', hidden);
+  resizeMap();
+}
+function dismissStoryPreview() {
+  setStoryPreview(true);
+  sceneToggle.focus({ preventScroll: true });
+}
+find('#close-story-preview').addEventListener('click', dismissStoryPreview);
 mapFrame.addEventListener('pointerdown', startPointer);
 mapFrame.addEventListener('pointermove', movePointer);
 window.addEventListener('pointerup', endPointer);
@@ -1293,6 +1471,11 @@ mapFrame.addEventListener('wheel', event => {
   changeZoom(factor, { animate: false });
 }, { passive: false });
 function showSources() {
+  leavePerson();
+  sceneReader.close(false);
+  closeWorldDetails(true);
+  dismissRouteDebate(false);
+  hideLandmarkCard();
   administrationPanel.dismiss(false);
   sources.hidden = false;
   sourcesToggle.setAttribute('aria-expanded', 'true');
@@ -1303,15 +1486,13 @@ function dismissSources(restoreFocus = true) {
   sources.hidden = true;
   sourcesToggle.setAttribute('aria-expanded', 'false');
   if (location.hash === '#sources') history.replaceState(null, '', location.pathname + location.search);
-  if (restoreFocus) placesToggle.focus({ preventScroll: true });
+  if (restoreFocus) layersToggle.focus({ preventScroll: true });
 }
 
 sourcesToggle.addEventListener('click', () => {
   setPlaying(false);
   closeLayers();
-  closePlaces();
   closePlaybackSettings();
-  dismissRouteDebate(false);
   showSources();
   find('#sources-heading').focus({ preventScroll: true });
 });
@@ -1320,11 +1501,10 @@ closeSources.addEventListener('click', () => dismissSources());
 function showRouteDebate(trigger) {
   setPlaying(false);
   closeLayers();
-  closePlaces();
   closePlaybackSettings();
   if (!sources.hidden) dismissSources(false);
   hideLandmarkCard();
-  if (readerDialog.open && readerDialog.dataset.presentation === 'sheet') sceneReader.close(false);
+  if (!sceneReader.isSideOpen() || !readerDialog.contains(trigger)) sceneReader.close(false);
   if (timelinePanel.dataset.stationsExpanded === 'true') setStationsExpanded(false);
   showPreset('route');
   mode = 'free';
@@ -1358,7 +1538,7 @@ function dismissRouteDebate(restoreFocus = true) {
   resizeMap();
   lastProjectedView = undefined;
   if (restoreFocus) {
-    const trigger = debateFocus?.getClientRects().length ? debateFocus : placesToggle;
+    const trigger = debateFocus?.getClientRects().length ? debateFocus : layersToggle;
     trigger.focus({ preventScroll: true });
   }
   debateFocus = undefined;
@@ -1368,25 +1548,20 @@ debateToggle.addEventListener('click', () => showRouteDebate(debateToggle));
 find('#close-route-debate').addEventListener('click', () => dismissRouteDebate());
 landmarkCardClose.addEventListener('click', () => hideLandmarkCard(true));
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || peoplePanel.isOpen()) return;
+  if (event.defaultPrevented || peoplePanel.isDirectoryOpen()) return;
   const active = document.activeElement;
   if (event.key === 'Escape') {
-    if (!landmarkCard.hidden) {
-      hideLandmarkCard(true);
-      return;
-    }
-    if (!worldCard.hidden && (worldCard.contains(active) || mapFrame.contains(active) || active === document.body)) {
-      find('#close-world-detail').click();
-      return;
-    }
-    if (!sources.hidden && sources.contains(active)) {
-      dismissSources();
-      return;
-    }
-    if (!routeDebate.hidden && routeDebate.contains(active)) {
-      dismissRouteDebate();
-      return;
-    }
+    if (peoplePanel.isOpen()) peoplePanel.dismiss();
+    else if (!sources.hidden) dismissSources();
+    else if (!routeDebate.hidden) dismissRouteDebate();
+    else if (!administrationCard.hidden) administrationPanel.dismiss();
+    else if (!landmarkCard.hidden) hideLandmarkCard(true);
+    else if (!worldCard.hidden) dismissWorld(worldPanel.opener());
+    else if (readerDialog.open) sceneReader.close();
+    else if (storyPanel.contains(active)) dismissStoryPreview();
+    else return;
+    event.preventDefault();
+    return;
   }
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.key.toLowerCase() === 's' && readerDialog.open && readerDialog.contains(active)) {
@@ -1452,12 +1627,10 @@ for (const region of politicalRegions) {
 }
 polityLegend.hidden = !layers.borders;
 const closeLayers = connectPopover(layersToggle, layerMenu);
-const closePlaces = connectPopover(placesToggle, placesMenu, '#world-search', { focusOnTouch: false });
 const playbackSettingsToggle = find('#playback-settings-toggle');
 const closePlaybackSettings = connectPopover(playbackSettingsToggle, find('#playback-settings'));
-placesToggle.addEventListener('click', () => { closeLayers(); closePlaybackSettings(); });
-layersToggle.addEventListener('click', () => { closePlaces(); closePlaybackSettings(); });
-playbackSettingsToggle.addEventListener('click', () => { closeLayers(); closePlaces(); });
+layersToggle.addEventListener('click', () => closePlaybackSettings());
+playbackSettingsToggle.addEventListener('click', () => closeLayers());
 layerMenu.addEventListener('change', event => {
   if (!(event.target instanceof HTMLInputElement)) return;
   const { layer } = event.target.dataset;
@@ -1467,6 +1640,21 @@ layerMenu.addEventListener('change', event => {
   if (layer === 'administration' && !layers.administration) administrationPanel.dismiss(false);
   queueDraw();
 });
+function dismissWorld(trigger) {
+  const scene = worldSceneReturn;
+  closeWorldDetails(true);
+  if (!scene) {
+    restoreMapFocus(layerMenu.contains(trigger) ? layersToggle : trigger);
+    return;
+  }
+  stopCameraAnimation();
+  mode = scene.mode;
+  Object.assign(camera, scene.camera);
+  syncMode();
+  sceneReader.open(scenePreviewControl(), scene);
+  readerDialog.querySelector(`[data-place-history="${scene.placeId}"]`)?.focus();
+}
+
 worldPanel = connectWorldPanel({
   onLayerReady(regions, sites) {
     drawHistoricalLayer.addWorld(regions, sites);
@@ -1474,45 +1662,48 @@ worldPanel = connectWorldPanel({
     queueDraw();
   },
   onStop(index) {
-    closePlaces();
     layers.route = true;
     layerMenu.querySelector('[data-layer="route"]').checked = true;
     chooseStop(index, { reveal: true });
     scenePreviewControl().focus({ preventScroll: true });
   },
-  onFocus(entry, zoom, { recenter }) {
+  onFocus(entry, zoom, { recenter, trigger }) {
+    leavePerson();
     administrationPanel.dismiss(false);
     dismissRouteDebate(false);
+    if (trigger && readerDialog.open && readerDialog.contains(trigger)) {
+      worldSceneReturn = {
+        camera: { ...camera }, mode, scrollTop: readerDialog.scrollTop,
+        expanded: readerDialog.dataset.expanded === 'true', placeId: trigger.dataset.placeHistory,
+      };
+    }
     sceneReader.close(false);
     setPlaying(false);
     dismissIntro();
     setMode('free');
     if (!worldFocus) worldReturnHash = readAtlasLocation(location.hash)?.type === 'stop' ? location.hash : '';
     worldFocus = entry;
+    syncWorldClose();
     atlasWindow.classList.add('world-focused');
     frameBounds = undefined;
     if (entry.kind === 'territory') layers.borders = true;
-    if (entry.kind && entry.kind !== 'territory') layers.worldSites = true;
-    if (entry.kind) layers.places = true;
-    for (const key of ['borders', 'worldSites', 'places']) {
+    if (entry.chronology) layers.context = true;
+    else if (entry.kind && entry.kind !== 'territory') layers.worldSites = true;
+    if (entry.kind || entry.chronology) layers.places = true;
+    for (const key of ['borders', 'worldSites', 'context', 'places']) {
       layerMenu.querySelector(`[data-layer="${key}"]`).checked = layers[key];
     }
     polityLegend.hidden = !layers.borders;
     closeLayers();
-    closePlaces();
     hideLandmarkCard();
     if (!sources.hidden) dismissSources(false);
     if (recenter) goTo({ lon: entry.coords[0], lat: entry.coords[1], scale: Math.max(globeScale(), zoom ?? globeScale()) });
     else queueDraw();
     announcement.textContent = entry.name;
   },
-  onDismiss(trigger) {
-    closeWorldDetails(true);
-    restoreMapFocus(placesMenu.contains(trigger) ? placesToggle : trigger);
-  },
-  onReturn() {
-    showPreset('route');
-    viewRoute.focus({ preventScroll: true });
+  onDismiss: dismissWorld,
+  onPerson(id, trigger) {
+    openPeople({ personId: id, trigger });
   },
 });
 
@@ -1522,8 +1713,15 @@ for (const source of historicalSources) {
   find('#historical-links').append(citation);
 }
 window.addEventListener('hashchange', () => {
+  if (selectPersonFromHash()) return;
+  leavePerson();
   if (!selectFromHash()) worldPanel.syncFromHash();
 });
+function selectPersonFromHash() {
+  const target = readAtlasLocation(location.hash);
+  return target?.type === 'person' && openPeople({ personId: target.id, updateHash: false });
+}
+selectPersonFromHash();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) setPlaying(false);
 });
