@@ -2,6 +2,16 @@
 
 The political layer shows approximate territories around the outset of Xenophon’s expedition. Its outlines are fixed across the story, which follows events into 399 BCE. Coastlines and terrain use modern physical geography. Ancient authority was often uneven, exercised through local rulers, and contested in the places the army crossed.
 
+## Terrain, water depth and physical names
+
+Natural Earth supplies the modern shorelines and global relief. NOAA ETOPO 2022 supplies modern elevation and water depth. The globe uses a sampled 0.1° grid, and the expedition region uses the 30-arc-second grid. Labels for major seas, rivers, and mountain ranges use representative locations. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) · [Physical names](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-physical-labels/) · [NOAA ETOPO](https://www.ncei.noaa.gov/products/etopo-global-relief-model)
+
+Select a geographic name for its source note. In the campaign view, river taps use modern mapped courses. Taps along the Taurus, Pontic, Caucasus, and Zagros ranges use representative axes for selection at atlas scale. [Natural Earth physical vectors](https://www.naturalearthdata.com/downloads/50m-physical-vectors/) · [Theches location study](https://doi.org/10.1017/S0066154623000054)
+
+## Conditions on the expedition
+
+The reader’s **Conditions on the ground** notes link the evidence for each stop. Xenophon describes weather, food and travel from the expedition’s point of view. His accounts of the Armenian and Thracian winters document the conditions the army encountered. Long-term climate reconstruction requires evidence across a wider place and timespan. [Armenian winter in *Anabasis* 4.5](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_4/Chapter_5) · [Thracian winter in 7.4](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_7/Chapter_4)
+
 ## Polity outlines
 
 The outlines adapt Cliopatria v0.2.2 by James S. Bennett, Erin Mutch, Andrew Tollefson, Ed Chalstrey and colleagues for the Seshat Global History Databank. The selected records include 401 BCE in their date ranges. Coordinates were simplified with a 0.075° tolerance and rounded to three decimal places. Fragments smaller than 0.003 square degrees were omitted. [Dataset release](https://github.com/Seshat-Global-History-Databank/cliopatria/releases/tag/v0.2.2) · [Methods paper](https://doi.org/10.1038/s41597-025-04516-9) · [Dataset license, CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
@@ -18,7 +28,7 @@ Athens and Sparta are shown as individual city-states. The Achaemenid outline in
 
 ## Administrative geography
 
-Administrative points mark known or proposed seats, including Sardis, Dascylium, Celaenae, Tarsus, Babylon, and Damascus. The Cappadocia and Armenian points indicate broad regions. Bruno Jacobs’s survey draws on royal inscriptions and Greek and Roman sources, which describe different periods and levels of government. Xenophon names Orontas in Armenia, Tiribazus in Western Armenia, and the local ruler Syennesis at Tarsus. Provincial polygons are omitted because the available evidence does not support a uniform set of boundaries for 401 BCE. [Bruno Jacobs, *Achaemenid Satrapies*](https://www.iranicaonline.org/articles/achaemenid-satrapies/) · [Xenophon, *Anabasis* 1.2](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_1/Chapter_2) · [3.5](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_3/Chapter_5) · [4.4](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_4/Chapter_4) · [7.2](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_7/Chapter_2)
+The campaign register describes 19 regions and places. Open rings locate broad satrapal regions, including Lydia, Greater Phrygia, Cappadocia, Babylonia, Assyria, and Media. Tilted squares locate cities and seats. The entries distinguish regional commands, local rulers such as Syennesis at Tarsus, and proposed centers such as Damascus. The disputed rank and frontiers of individual commands remain open. Bruno Jacobs’s survey draws on royal inscriptions and Greek and Roman sources spanning several periods. Xenophon names Orontas in Armenia and Tiribazus in Western Armenia. [Bruno Jacobs, *Achaemenid Satrapies*](https://www.iranicaonline.org/articles/achaemenid-satrapies/) · [Xenophon, *Anabasis* 1.2](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_1/Chapter_2) · [3.5](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_3/Chapter_5) · [4.4](https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_4/Chapter_4)
 
 Rounded site coordinates locate the ancient places at map scale. For example, the Dascylium point is at the excavated mound near Ergili, and Ecbatana is shown in modern Hamadan. These values do not increase the precision of a historical jurisdiction. [Dascylium in ToposText](https://topostext.org/place/401281PDas) · [Ecbatana in the UNESCO World Heritage List](https://whc.unesco.org/en/list/1716)
 

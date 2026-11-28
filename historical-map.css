@@ -6,12 +6,7 @@
 .historical-layer .polity-fill {
   fill: var(--polity-fill, var(--polity-color));
   fill-opacity: var(--polity-fill-opacity, .32);
-  pointer-events: auto;
-  cursor: pointer;
-  transition: fill-opacity .16s ease;
-}
-.historical-layer .polity-fill:hover {
-  fill-opacity: calc(var(--polity-fill-opacity, .32) + .16);
+  pointer-events: none;
 }
 .historical-layer.is-overview .polity-fill {
   fill-opacity: var(--polity-world-opacity, .38);
@@ -57,6 +52,23 @@
   stroke: #f3dcb3;
   stroke-width: 1.65px;
 }
+.historical-layer .administration-region {
+  fill: #293c39;
+  stroke: #eadabc;
+  stroke-width: 1.3px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.historical-layer .administrative-seats .province .administration-name {
+  font-family: var(--display);
+  font-style: italic;
+  letter-spacing: .035em;
+}
+.historical-layer .administrative-seats .historical-point:is(:hover, .is-focused) :is(.administration-region, .administration-point) {
+  fill: #dfc6a0;
+  stroke: #283635;
+}
+.world-focus-marker.is-administration circle { stroke: #f0d4a8; }
 .historical-layer .neighbor-point {
   fill: #24443e;
   stroke: #b8e5d5;
@@ -83,19 +95,11 @@
   pointer-events: auto;
   cursor: pointer;
 }
-.historical-layer .world-site-hit {
-  fill: transparent;
-  pointer-events: auto;
-  cursor: pointer;
-}
 .historical-layer .community .world-site-point { fill: #9bd0b4; }
 .historical-layer .polity .world-site-point { fill: #f5dca8; stroke-width: 1.8px; }
 .historical-layer .world-map-sites .administration-name { fill: #fff0d2; }
 
-.world-view-label { margin-bottom: .35rem; }
-.world-view-label select { max-width: 62%; }
-.world-index-button { margin-bottom: .4rem; }
-.world-index-button, .world-entry-actions button {
+.world-entry-actions button {
   min-height: 2.15rem;
   padding: .26rem .6rem;
   border: 1px solid currentColor;
@@ -105,7 +109,7 @@
   font: 630 .8rem var(--body);
   cursor: pointer;
 }
-.world-index-button:hover, .world-entry-actions button:hover { background: rgb(160 128 89 / .15); }
+.world-entry-actions button:hover { background: rgb(160 128 89 / .15); }
 
 #world-index details { border-top: 1px solid #d8c8ad; margin-top: .5rem; padding-top: .34rem; }
 #world-index summary { width: fit-content; cursor: pointer; font-size: .86rem; font-weight: 650; }
@@ -148,6 +152,69 @@
   .world-focus-card { left: var(--atlas-left); width: auto; }
 }
 
-.story-map .historical-layer .polity-fill { fill-opacity: .26; }
-.story-map .historical-layer :is(.polity-outline, .polity-casing) { opacity: .68; }
-.story-map .historical-layer .world-map-sites { opacity: .85; }
+.historical-layer.is-regional .polity-fill { fill-opacity: .17; }
+.historical-layer.is-regional :is(.polity-outline, .polity-casing) { opacity: .68; }
+.historical-layer.is-regional .world-map-sites { opacity: .85; }
+
+/* Names share a collision pass. Type and color distinguish the feature classes. */
+#expedition-map .map-label.ocean {
+  fill: #bcdad8;
+  stroke: #18323e;
+  stroke-width: 2.8px;
+  font: italic 500 clamp(13px, 1.25vw, 18px) var(--display);
+  letter-spacing: .11em;
+}
+#expedition-map .map-label.sea:not(.strait) {
+  fill: #deece4;
+  stroke: #173943;
+  stroke-width: 2.8px;
+  font-size: clamp(14px, 1.46vw, 21px);
+  letter-spacing: .08em;
+}
+#expedition-map .map-label.terrain {
+  fill: #332d25;
+  stroke: #ddc7a2;
+  stroke-width: 2.8px;
+  font: italic 500 clamp(10px, 1.12vw, 15px) var(--display);
+  letter-spacing: .075em;
+}
+#expedition-map .map-label.river {
+  fill: #d8eeed;
+  stroke: #183d43;
+  stroke-width: 2.45px;
+}
+#expedition-map .map-stop-label {
+  display: inline;
+  font-size: clamp(12px, 1.12vw, 15px);
+  letter-spacing: .012em;
+}
+#expedition-map .map-stop-label:not(.selected):not(.preview) {
+  fill: #eee9dc;
+  font-size: clamp(10.5px, 1vw, 13.5px);
+  stroke-width: 3.1px;
+}
+#expedition-map .map-stop-label.selected {
+  fill: #fff5d9;
+  stroke: #162322;
+  stroke-width: 4.4px;
+}
+.historical-layer.is-regional .polity-name {
+  fill: color-mix(in srgb, var(--polity-ink) 68%, #edf0d6);
+  stroke-width: 3.1px;
+  font-size: clamp(9px, 1vw, 12px);
+}
+.historical-layer.is-regional .world-map-sites .administration-name {
+  fill: #e3dbc7;
+  font-weight: 560;
+}
+
+@media (max-height: 25rem) {
+  #expedition-map .map-label.ocean { font-size: 11.5px; letter-spacing: .065em; }
+}
+
+@media (prefers-contrast: more) {
+  #expedition-map :is(.map-label.river, .map-label.ocean, .map-stop-label) {
+    fill: #fffdf0;
+    stroke: #061315;
+  }
+}

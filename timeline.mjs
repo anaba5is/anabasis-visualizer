@@ -1,5 +1,26 @@
 import { bookFor, formatStopDate } from './journey-format.mjs';
 
+const bookTitles = {
+  I: 'Cyrus’s revolt',
+  II: 'Broken truce',
+  III: 'Northward',
+  IV: 'Mountain crossing',
+  V: 'West by sea',
+  VI: 'Reunion',
+  VII: 'A new contract',
+};
+
+function keyboardPosition(event, index, count) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+  switch (event.key) {
+    case 'ArrowLeft': return Math.max(0, index - 1);
+    case 'ArrowRight': return Math.min(count - 1, index + 1);
+    case 'Home': return 0;
+    case 'End': return count - 1;
+  }
+}
+
 export function makeTimeline(container, stops, phases, onSelect) {
   const colors = new Map(phases.map(phase => [phase.name, phase.timelineColor ?? phase.color]));
   const viewport = document.createElement('div');
@@ -9,7 +30,8 @@ export function makeTimeline(container, stops, phases, onSelect) {
   stage.style.setProperty('--timeline-count', stops.length);
   const bookBands = document.createElement('div');
   bookBands.className = 'route-timeline__books';
-  bookBands.setAttribute('aria-hidden', 'true');
+  bookBands.setAttribute('role', 'group');
+  bookBands.setAttribute('aria-label', 'Jump by book');
   const track = document.createElement('ol');
   track.className = 'route-timeline__track';
   track.setAttribute('aria-label', 'Journey stops');
@@ -22,7 +44,7 @@ export function makeTimeline(container, stops, phases, onSelect) {
     const book = bookFor(stop);
     const previousBook = books.at(-1);
     if (previousBook && previousBook.name === book) previousBook.count++;
-    else books.push({ name: book, count: 1, color });
+    else books.push({ name: book, count: 1, color, firstStop: index });
 
     const entry = document.createElement('li');
     entry.className = 'route-timeline__entry';
@@ -52,21 +74,48 @@ export function makeTimeline(container, stops, phases, onSelect) {
   });
 
   const bands = books.map(book => {
-    const band = document.createElement('span');
+    const band = document.createElement(book.name ? 'button' : 'span');
     band.className = 'route-timeline__book';
     band.style.gridColumn = `span ${book.count}`;
     band.style.setProperty('--timeline-phase', book.color);
-    band.textContent = book.name ? `Book ${book.name}` : '';
     bookBands.append(band);
+
+    if (book.name) {
+      band.type = 'button';
+      band.setAttribute('aria-label', `Book ${book.name}, ${bookTitles[book.name]}. Go to ${stops[book.firstStop].name}`);
+
+      const ordinal = document.createElement('span');
+      ordinal.className = 'route-timeline__book-index';
+      ordinal.textContent = `Book ${book.name}`;
+      const title = document.createElement('span');
+      title.className = 'route-timeline__book-title';
+      title.textContent = bookTitles[book.name];
+
+      band.append(ordinal, title);
+      band.addEventListener('click', () => onSelect(book.firstStop));
+    }
+
     return { name: book.name, band };
   });
+  const bookButtons = bands.filter(({ name }) => name).map(({ band }) => band);
+  bookBands.addEventListener('keydown', event => {
+    const current = bookButtons.indexOf(event.target);
+    if (current < 0) return;
+
+    const next = keyboardPosition(event, current, bookButtons.length);
+    if (next === undefined) return;
+
+    event.preventDefault();
+    if (next !== current) bookButtons[next].focus();
+  });
+
   stage.append(bookBands, track);
   viewport.append(stage);
 
   const scrubber = document.createElement('label');
   scrubber.className = 'route-timeline__scrubber';
   const scrubLabel = document.createElement('span');
-  scrubLabel.textContent = 'Scrub route';
+  scrubLabel.textContent = 'Select stop';
   const range = document.createElement('input');
   range.type = 'range';
   range.className = 'route-timeline__range';
@@ -121,7 +170,10 @@ export function makeTimeline(container, stops, phases, onSelect) {
       if (isCurrent) button.setAttribute('aria-current', 'step');
       else button.removeAttribute('aria-current');
     });
-    bands.forEach(({ name, band }) => band.classList.toggle('is-current', name === selected.book));
+    bands.forEach(({ name, band }) => {
+      if (name && name === selected.book) band.setAttribute('aria-current', 'true');
+      else band.removeAttribute('aria-current');
+    });
 
     if (reveal && tabStop === selected.button) revealStop(index);
   }
@@ -135,18 +187,11 @@ export function makeTimeline(container, stops, phases, onSelect) {
   });
 
   track.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const current = entries.findIndex(({ button }) => button === event.target);
     if (current < 0) return;
 
-    let next;
-    switch (event.key) {
-      case 'ArrowLeft': next = Math.max(0, current - 1); break;
-      case 'ArrowRight': next = Math.min(entries.length - 1, current + 1); break;
-      case 'Home': next = 0; break;
-      case 'End': next = entries.length - 1; break;
-      default: return;
-    }
+    const next = keyboardPosition(event, current, entries.length);
+    if (next === undefined) return;
 
     event.preventDefault();
     if (next === current) return;

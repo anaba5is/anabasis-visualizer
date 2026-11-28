@@ -1,10 +1,11 @@
 // The renderer and label placement must use the same unobstructed rectangle.
-export function fitMapViewport(width, height, { headers, panels, tools, intro }) {
+export function fitMapViewport(width, height, { headers, panels, tools, intro, leadingPanel, bottomPanel }) {
   const gutter = Math.min(38, Math.max(10, width * .029));
   let left = intro ? Math.min(width * .5, intro.right + gutter * .7) : gutter;
+  if (leadingPanel) left = Math.max(left, leadingPanel.right + gutter * .56);
   let top = Math.max(0, ...headers.map(box => box?.bottom ?? 0)) + 9;
   let right = width - gutter;
-  let bottom = height - 8;
+  let bottom = bottomPanel ? Math.min(height - 8, bottomPanel.top - 8) : height - 8;
 
   for (const box of panels) {
     if (!box) continue;

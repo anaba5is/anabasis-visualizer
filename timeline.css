@@ -26,22 +26,53 @@
 .route-timeline__books { margin-bottom: .18rem; }
 
 .route-timeline__book {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: .12rem;
+  min-width: 0;
+  min-height: 1.95rem;
   margin-inline: .08rem;
-  padding: .18rem .25rem .2rem;
-  border-top: 1px solid color-mix(in srgb, var(--timeline-phase) 36%, var(--line, #d8caba));
+  padding: .19rem .08rem;
+  border: 0;
+  border-bottom: 1px solid var(--line, #d8caba);
+  border-radius: .15rem .15rem 0 0;
+  background: transparent;
   color: var(--muted, #5e5a4e);
-  text-align: center;
-  font-size: .64rem;
-  font-weight: 570;
-  line-height: 1.1;
+  font: inherit;
+  line-height: 1.03;
   white-space: nowrap;
 }
 
-.route-timeline__book.is-current {
+.route-timeline__book-index {
+  font-size: .58rem;
+  font-weight: 560;
+}
+
+.route-timeline__book-title {
+  color: var(--ink, #262822);
+  font-size: .66rem;
+  font-weight: 650;
+}
+
+button.route-timeline__book { cursor: pointer; }
+
+.route-timeline__book[aria-current] {
   border-color: var(--rust, #8a402d);
-  background: color-mix(in srgb, var(--rust, #8a402d) 14%, transparent);
+  background: color-mix(in srgb, var(--rust, #8a402d) 8%, transparent);
   color: var(--rust, #8a402d);
-  font-weight: 720;
+}
+
+@media (hover: hover) {
+  button.route-timeline__book:hover {
+    border-color: var(--rust, #8a402d);
+    background: color-mix(in srgb, var(--rust, #8a402d) 13%, transparent);
+  }
+}
+
+.route-timeline__book:focus-visible {
+  outline: 2px solid var(--rust, #8a402d);
+  outline-offset: -2px;
 }
 
 .route-timeline__track {
@@ -153,7 +184,6 @@
 .route-timeline__stop[aria-current] .route-timeline__dot {
   border-color: var(--rust, #8a402d);
   background: var(--rust, #8a402d);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--rust, #8a402d) 24%, var(--pale, #fcf8ef));
 }
 
 .route-timeline__scrubber {
@@ -196,5 +226,15 @@
 }
 
 @media (min-width: 52.01rem) and (max-width: 70rem) and (min-height: 30.01rem) {
+  .route-timeline__book-title { font-size: clamp(.54rem, .92vw, .66rem); }
   .route-timeline__name { font-size: clamp(.55rem, .96vw, .66rem); }
+}
+
+@media (max-width: 70rem) and (max-height: 28rem) {
+  .route-timeline__stage { padding-block: .04rem; }
+  .route-timeline__books { margin-bottom: .06rem; }
+  .route-timeline__book { min-height: 1.72rem; padding-block: .12rem; }
+  .route-timeline__track { --station-axis: .52rem; }
+  #stop-timeline .route-timeline__stop { min-height: 2.48rem; padding-bottom: .17rem; }
+  #stop-timeline .route-timeline__range { height: 2rem; }
 }

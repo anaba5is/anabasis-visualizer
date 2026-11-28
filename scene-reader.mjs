@@ -1,10 +1,12 @@
 import { journeyChapters, stops } from './story.mjs';
+import { writeAtlasLocation } from './atlas-location.mjs';
 import { scenes } from './scenes.mjs';
 import { html, link } from './dom.mjs';
 import { expeditionContext, sceneContext } from './scene-context.mjs';
+import { stopCircumstances } from './expedition-context.mjs';
 import { placeAndBook, formatStopDate } from './journey-format.mjs';
 import { primaryQuotes, stopMetrics } from './expedition-metrics.mjs';
-import { figures, stopFigures } from './expedition-figures.mjs';
+import { figures, stopFigures } from './expedition-figures.mjs?v=field-atlas-2';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MAX_ELEVATION = 2300;
@@ -53,6 +55,24 @@ function passageNotes(stop, scene) {
 function contextNote({ title, text, source, sourceLabel }) {
   const note = html('section', 'reader-context');
   note.append(html('h3', '', title), html('p', '', text), link(sourceLabel, source));
+  return note;
+}
+
+function circumstancesNote({ title, text, source, sourceLabel }, open) {
+  const note = html('details', 'reader-circumstances');
+  note.open = open;
+  const summary = html('summary', 'circumstances-summary');
+  const heading = html('span', 'circumstances-heading');
+  heading.append(
+    html('span', 'circumstances-label', 'Conditions on the ground'),
+    html('span', 'circumstances-title', title),
+  );
+  const caret = html('span', 'circumstances-caret');
+  caret.setAttribute('aria-hidden', 'true');
+  summary.append(heading, caret);
+  const body = html('div', 'circumstances-copy');
+  body.append(html('p', '', text), link(sourceLabel, source));
+  note.append(summary, body);
   return note;
 }
 
@@ -125,96 +145,49 @@ function buildElevationCard(activeIndex, select) {
   return card;
 }
 
-function buildFiguresSection(stopId, select) {
-  const ids = stopFigures[stopId];
-  if (!ids?.length) return null;
+function buildFiguresSection(stopId, openPeople) {
+  const cast = stopFigures[stopId];
+  if (!cast?.length || !openPeople) return null;
 
   const section = html('section', 'reader-figures');
-  section.append(html('h3', 'figures-heading', 'In this scene'));
-  const strip = html('div', 'figure-strip');
-  const plate = html('div', 'figure-plate');
-  plate.hidden = true;
-  let openId = null;
+  const header = html('div', 'reader-cast-header');
+  const browse = html('button', 'reader-cast-link', 'Browse people');
+  browse.type = 'button';
+  browse.setAttribute('aria-haspopup', 'dialog');
+  browse.addEventListener('click', () => openPeople({ trigger: browse, inScene: true }));
+  header.append(html('h3', 'figures-heading', 'In this scene'), browse);
 
-  const cards = new Map();
-  for (const id of ids) {
+  const strip = html('div', 'figure-strip');
+  for (const id of cast) {
     const person = figures[id];
     if (!person) continue;
-    const btn = html('button', 'figure-card');
-    btn.type = 'button';
-    btn.setAttribute('aria-pressed', 'false');
-
-    const thumbWrap = html('span', 'figure-thumb');
-    thumbWrap.dataset.surface = person.surface ?? (person.mount ? 'mount' : 'bleed');
-    if (person.mount) thumbWrap.style.setProperty('--portrait-mount', person.mount);
+    const button = html('button', 'figure-card');
+    button.type = 'button';
+    button.setAttribute('aria-haspopup', 'dialog');
+    const frame = html('span', 'figure-thumb');
+    frame.dataset.surface = person.surface ?? (person.mount ? 'mount' : 'bleed');
+    if (person.mount) frame.style.setProperty('--portrait-mount', person.mount);
     const thumb = html('img', person.contain ? 'is-contain' : '');
     thumb.src = `./assets/${person.image}`;
     thumb.alt = '';
     thumb.loading = 'lazy';
     thumb.decoding = 'async';
     if (person.crop) thumb.style.objectPosition = person.crop;
-    thumbWrap.append(thumb);
+    frame.append(thumb);
 
     const caption = html('span', 'figure-card-meta');
-    caption.append(
-      html('span', 'figure-card-name', person.shortName ?? person.name),
-      html('span', 'figure-card-origin', person.origin),
-    );
-    btn.append(thumbWrap, caption);
-
-    btn.addEventListener('click', () => {
-      const same = openId === id;
-      openId = same ? null : id;
-      for (const [k, b] of cards) b.setAttribute('aria-pressed', String(k === openId));
-      if (!openId) {
-        plate.hidden = true;
-        return;
-      }
-
-      const portrait = html('figure', 'figure-plate-media');
-      portrait.dataset.surface = person.surface ?? (person.mount ? 'mount' : 'bleed');
-      if (person.mount) portrait.style.setProperty('--portrait-mount', person.mount);
-      const img = html('img', person.contain ? 'is-contain' : '');
-      img.src = `./assets/${person.image}`;
-      img.alt = person.alt;
-      if (person.crop) img.style.objectPosition = person.crop;
-      const figcap = html('figcaption', '', `${person.imageKind} · ${person.objectDate}`);
-      portrait.append(img, figcap);
-
-      const copy = html('div', 'figure-plate-copy');
-      const head = html('div', 'figure-plate-head');
-      head.append(html('h4', '', person.name), html('p', 'figure-plate-role', `${person.role} · ${person.origin}`));
-
-      const trail = html('p', 'figure-trail');
-      trail.append(html('span', 'figure-trail-label', 'Route: '));
-      const appears = stops
-        .map((s, idx) => ({ s, idx }))
-        .filter(({ s }) => stopFigures[s.id]?.includes(id));
-      appears.forEach(({ s, idx }, pos) => {
-        if (pos > 0) trail.append(html('span', 'figure-trail-sep', ' → '));
-        const jump = html('button', s.id === stopId ? 'figure-trail-link is-here' : 'figure-trail-link', s.name);
-        jump.type = 'button';
-        jump.addEventListener('click', () => select(idx));
-        trail.append(jump);
-      });
-
-      const meta = html('p', 'figure-plate-credit', `${person.imageNote} `);
-      meta.append(link(person.cite, person.source), ' · ', link(person.credit, person.imageSource));
-      if (person.licenseUrl) meta.append(' (', link(person.licenseName, person.licenseUrl), ')');
-
-      copy.append(head, html('p', 'figure-plate-bio', person.bio), trail, meta);
-      plate.replaceChildren(portrait, copy);
-      plate.hidden = false;
-    });
-    cards.set(id, btn);
-    strip.append(btn);
+    caption.append(html('span', 'figure-card-name', person.shortName ?? person.name),
+      html('span', 'figure-card-origin', person.origin));
+    button.append(frame, caption);
+    button.addEventListener('click', () => openPeople({ trigger: button, personId: id, inScene: true }));
+    strip.append(button);
   }
-  section.append(strip, plate);
+  section.append(header, strip);
   return section;
 }
 
 export function createSceneReader(dialog, {
-  index, select, pause, fallbackFocus, onLayout, isAltRoute, onToggleAltRoute,
+  index, select, pause, fallbackFocus, onLayout, openPeople, openRouteDebate,
 }) {
   const readerFigure = dialog.querySelector('figure');
   const readerImage = dialog.querySelector('img');
@@ -231,15 +204,16 @@ export function createSceneReader(dialog, {
   let opener;
   let restoreOnClose = true;
   let renderedIndex;
+  let copyFeedbackTimer;
   readerTitle.tabIndex = -1;
+  readerCopyLink?.setAttribute('aria-label', 'Copy link to this stop');
 
   function syncExpandButton() {
     if (!readerExpand) return;
     const isSheet = dialog.dataset.presentation === 'sheet';
     readerExpand.hidden = !isSheet;
     const expanded = dialog.dataset.expanded === 'true';
-    readerExpand.setAttribute('aria-pressed', String(expanded));
-    readerExpand.textContent = expanded ? 'Map view' : 'Full view';
+    readerExpand.textContent = expanded ? 'Collapse' : 'Expand';
   }
 
   function notifyLayout() {
@@ -278,8 +252,12 @@ export function createSceneReader(dialog, {
     const context = sceneContext[stop.id];
     const hasBackstory = opening || context || stop.whyItMatters;
     const lead = hasBackstory && stop.detail.match(/^(.+?[.!?]) (.+)$/);
+    const circumstancesOpen = readerLead.querySelector('.reader-circumstances')?.open ?? false;
     readerLead.replaceChildren(html('h3', '', stop.title), html('p', '', stop.summary));
-    if (lead) readerLead.append(html('p', '', lead[1]));
+    const circumstances = stopCircumstances[stop.id];
+    if (circumstances) readerLead.append(circumstancesNote(circumstances, circumstancesOpen));
+
+    if (lead) readerLead.append(html('p', 'reader-detail-intro', lead[1]));
 
     const quote = stop.id === 'mount-theches' ? null : primaryQuotes[stop.id];
     if (quote) {
@@ -290,20 +268,11 @@ export function createSceneReader(dialog, {
       readerLead.append(block);
     }
 
-    if (onToggleAltRoute && (stop.id === 'mount-theches' || stop.id === 'armenian-highlands')) {
-      const toggle = html('button', 'alt-route-toggle');
-      toggle.type = 'button';
-      const syncAlt = () => {
-        const active = Boolean(isAltRoute?.());
-        toggle.setAttribute('aria-pressed', String(active));
-        toggle.textContent = active ? 'Hide eastern route hypothesis' : 'Compare eastern route hypothesis';
-      };
-      syncAlt();
-      toggle.addEventListener('click', () => {
-        onToggleAltRoute();
-        syncAlt();
-      });
-      readerLead.append(toggle);
+    if (openRouteDebate && (stop.id === 'mount-theches' || stop.id === 'armenian-highlands')) {
+      const compare = html('button', 'alt-route-toggle', 'Compare routes on the map');
+      compare.type = 'button';
+      compare.addEventListener('click', () => openRouteDebate(compare));
+      readerLead.append(compare);
     }
 
     const telemetry = buildElevationCard(i, nextIdx => {
@@ -312,10 +281,7 @@ export function createSceneReader(dialog, {
     });
     if (telemetry) readerLead.append(telemetry);
 
-    const cast = buildFiguresSection(stop.id, nextIdx => {
-      select(nextIdx);
-      readerTitle.focus({ preventScroll: true });
-    });
+    const cast = buildFiguresSection(stop.id, openPeople);
     if (cast) readerLead.append(cast);
 
     const backstory = html('details', 'reader-backstory');
@@ -368,13 +334,20 @@ export function createSceneReader(dialog, {
     notifyLayout();
   });
   readerCopyLink?.addEventListener('click', async () => {
+    const url = new URL(writeAtlasLocation('stop', stops[index()].id), location.href);
     try {
-      await navigator.clipboard?.writeText(location.href);
+      await navigator.clipboard.writeText(url.href);
       readerCopyLink.textContent = 'Copied';
-      setTimeout(() => { readerCopyLink.textContent = 'Link'; }, 1500);
+      readerCopyLink.setAttribute('aria-label', 'Link copied');
     } catch {
-      readerCopyLink.textContent = 'Link';
+      readerCopyLink.textContent = 'Copy failed';
+      readerCopyLink.setAttribute('aria-label', 'Copy failed. Try again');
     }
+    clearTimeout(copyFeedbackTimer);
+    copyFeedbackTimer = setTimeout(() => {
+      readerCopyLink.textContent = 'Link';
+      readerCopyLink.setAttribute('aria-label', 'Copy link to this stop');
+    }, 1500);
   });
   readerPrevious.addEventListener('click', () => step(-1));
   readerNext.addEventListener('click', () => step(1));
@@ -394,9 +367,16 @@ export function createSceneReader(dialog, {
       || event.clientY < box.top || event.clientY > box.bottom) close();
   });
   dialog.addEventListener('keydown', event => {
-    if (!event.defaultPrevented && event.key === 'Escape' && isSideOpen()) {
+    if (event.defaultPrevented) return;
+    if (event.key === 'Escape' && isSideOpen()) {
       event.preventDefault();
       close();
+    }
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.closest('input, select, textarea, [contenteditable]')) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      step(event.key === 'ArrowRight' ? 1 : -1);
     }
   });
   desktop.addEventListener('change', () => {

@@ -1,18 +1,25 @@
 import { readAtlasLocation, writeAtlasLocation } from './atlas-location.mjs';
 import { politicalRegions } from './historical-data.mjs';
-import { renderWorldIndex } from './world-index.mjs';
+import { stops } from './story.mjs';
+import { renderWorldIndex } from './world-index.mjs?v=atlas-controls';
 import { worldViews } from './world-sites.mjs';
 
-export function connectWorldPanel({ onLayerReady, onFocus, onBrowse, onReturn }) {
+export function connectWorldPanel({ onLayerReady, onFocus, onDismiss, onReturn, onStop }) {
   const picker = document.querySelector('#world-view');
+  const search = document.querySelector('#world-search');
   const index = document.querySelector('#world-index');
   const panel = document.querySelector('#world-focus-card');
   const title = panel.querySelector('h2');
   const note = panel.querySelector('p');
   const source = panel.querySelector('a');
   const entriesById = new Map();
+  const expedition = stops.map(({ id, name, region }, stopIndex) => ({
+    id, name, region, stopIndex, group: 'expedition', kind: 'stop',
+  }));
+  let opener;
 
-  function activate(entry, type, updateHash = true) {
+  function activate(entry, type, { updateHash = true, recenter = true, trigger } = {}) {
+    opener = trigger;
     const outline = entry.kind === 'territory';
     const zoom = type === 'world' ? entry.scale : outline && entry.areaKm2 < 35000 ? 1.25 : .55;
     title.textContent = entry.name;
@@ -20,19 +27,20 @@ export function connectWorldPanel({ onLayerReady, onFocus, onBrowse, onReturn })
     source.hidden = !entry.source;
     if (entry.source) source.href = entry.source;
     panel.hidden = false;
+    onFocus(entry, zoom, { recenter });
     if (updateHash) history.replaceState(null, '', writeAtlasLocation(type, entry.id));
-    onFocus(entry, zoom);
+    if (trigger || recenter) title.focus({ preventScroll: true });
   }
 
   function syncFromHash() {
     const target = readAtlasLocation(location.hash);
     if (target?.type === 'world') {
       const view = worldViews.find(item => item.id === target.id);
-      if (view) activate(view, 'world', false);
+      if (view) activate(view, 'world', { updateHash: false });
     }
     if (target?.type === 'place') {
       const entry = entriesById.get(target.id);
-      if (entry) activate(entry, 'place', false);
+      if (entry) activate(entry, 'place', { updateHash: false });
     }
   }
 
@@ -46,11 +54,11 @@ export function connectWorldPanel({ onLayerReady, onFocus, onBrowse, onReturn })
     const view = worldViews.find(item => item.id === picker.value);
     if (!view) return;
     picker.value = '';
-    activate(view, 'world');
+    activate(view, 'world', { trigger: picker });
   });
 
-  document.querySelector('#open-world-index').addEventListener('click', onBrowse);
   panel.querySelector('#world-return').addEventListener('click', onReturn);
+  panel.querySelector('#close-world-detail').addEventListener('click', () => onDismiss(opener));
   const copyBtn = panel.querySelector('#world-copy-link');
   copyBtn?.addEventListener('click', async () => {
     try {
@@ -70,7 +78,10 @@ export function connectWorldPanel({ onLayerReady, onFocus, onBrowse, onReturn })
     }));
     const entries = [...expeditionPolities, ...worldRegions, ...worldSiteRecords];
     for (const entry of entries) entriesById.set(entry.id, entry);
-    renderWorldIndex(index, entries, entry => activate(entry, 'place'));
+    renderWorldIndex(index, search, [...expedition, ...entries], (entry, trigger) => {
+      if (entry.kind === 'stop') onStop(entry.stopIndex, trigger);
+      else activate(entry, 'place', { trigger });
+    });
     onLayerReady(worldRegions, worldSiteRecords);
     if (readAtlasLocation(location.hash)?.type === 'place') syncFromHash();
   }).catch(error => {
@@ -82,9 +93,9 @@ export function connectWorldPanel({ onLayerReady, onFocus, onBrowse, onReturn })
   return {
     syncFromHash,
     hide: () => { panel.hidden = true; },
-    selectById(id) {
+    selectById(id, options) {
       const entry = entriesById.get(id);
-      if (entry) activate(entry, 'place');
+      if (entry) activate(entry, 'place', options);
     },
   };
 }

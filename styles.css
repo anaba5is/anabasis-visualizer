@@ -127,12 +127,11 @@ button:focus-visible, a:focus-visible, summary:focus-visible, section:focus-visi
 .route-path.current { stroke-width: 4px; opacity: 1; }
 .route-path.uncertain, .route-shadow.uncertain { stroke-dasharray: 4 5; }
 .map-marker { cursor: pointer; outline: 0; }
-.map-marker .tap-zone { fill: transparent; }
 .map-marker .point { fill: #26322e; stroke: #f9efd6; stroke-width: 1.65px; vector-effect: non-scaling-stroke; }
 .map-marker.estimate .point { stroke-dasharray: 2.4 1.4; }
-.map-marker .current-ring { fill: #2533328a; stroke: #fff1c8; stroke-width: 1.3px; opacity: 0; vector-effect: non-scaling-stroke; }
+.map-marker .current-ring { fill: #283a3980; stroke: #e7d8b9; stroke-width: 1px; opacity: 0; vector-effect: non-scaling-stroke; }
 .map-marker:hover .current-ring, .map-marker:focus-visible .current-ring, .map-marker.selected .current-ring { opacity: 1; }
-.map-marker.selected .point { fill: var(--phase); stroke: #fff5d6; stroke-width: 2.6px; }
+.map-marker.selected .point { fill: var(--phase); stroke: #f4e6cf; stroke-width: 1.9px; }
 .map-stop-label {
   font: 650 15px var(--body);
   fill: #fff8e6;
@@ -212,7 +211,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, section:focus-visi
 .timeline-header { justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .32rem; }
 .timeline-title { gap: .7rem; }
 .timeline-title h2 { font: 400 1.9rem/.95 var(--display); margin: 0; }
-#stop-counter { font-size: .77rem; font-weight: 650; color: var(--rust); font-variant-numeric: tabular-nums; letter-spacing: .05em; white-space: nowrap; }
 .story-nav { gap: .36rem; }
 .story-nav button { border: 1px solid var(--line); background: var(--pale); padding: .34rem .74rem; min-height: 2.25rem; color: var(--ink); font-size: .82rem; font-weight: 620; cursor: pointer; white-space: nowrap; }
 .story-nav button:last-child { background: var(--dark); border-color: var(--dark); color: #fff7e9; }
@@ -245,7 +243,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, section:focus-visi
   .map-label.land, .map-label.river { display: none; }
   .map-stop-label { font-size: 24px; stroke-width: 4.5px; }
   .map-stop-label:not(.selected):not(.preview) { display: none; }
-  .map-marker .tap-zone { r: 23px; }
   .map-key { min-height: 2rem; padding: .32rem .55rem; font-size: .74rem; gap: .3rem .75rem; }
   .map-controls { right: .45rem; bottom: .45rem; }
   .map-controls button { width: 2.2rem; height: 2.18rem; }
@@ -281,6 +278,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, section:focus-visi
 }
 #globe-canvas, #expedition-map, .map-stop-label { pointer-events: none; }
 .map-marker { pointer-events: auto; }
+#expedition-map [data-map-hit] { pointer-events: visiblePainted; cursor: pointer; user-select: none; }
+#expedition-map [data-map-action]:focus-visible { outline: 2px solid #f2d5a8; outline-offset: 3px; }
+.map-frame.dragging #expedition-map [data-map-hit] { cursor: grabbing; }
+
 .map-grid { fill: none; stroke: #e1cba6; stroke-width: .7px; opacity: .18; }
 .map-river { stroke: #426763; stroke-width: 1.25px; }
 .route-path { opacity: .76; transition: opacity .2s, stroke-width .2s; }
@@ -304,7 +305,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible, section:focus-visi
 .scene .contain { background: #ded1bb; }
 @media (max-width: 43rem) {
   .map-stop-label { font-size: 13px; stroke-width: 3.6px; }
-  .map-marker .tap-zone { r: 15px; }
   .map-controls { inset: auto auto .45rem .45rem; flex-direction: row; }
   .map-controls button + button { border-top: 1px solid #bfab92; border-left: 0; }
   .map-label.sea { font-size: 17px; }

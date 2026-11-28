@@ -5,6 +5,7 @@ import { stops } from '../story.mjs';
 import { scenes } from '../scenes.mjs';
 import { captions } from '../captions.mjs';
 import { expeditionContext, sceneContext } from '../scene-context.mjs';
+import { stopCircumstances } from '../expedition-context.mjs';
 import { readAtlasLocation, writeAtlasLocation } from '../atlas-location.mjs';
 import { createMapLabels } from '../map-labels.mjs';
 import { bookFor, formatStopDate } from '../journey-format.mjs';
@@ -32,6 +33,7 @@ test('every stop has key figures with verified local portraits and source links'
 test('every stop has historical context, elevation metrics, and non-decreasing distance', () => {
   const ids = stops.map(stop => stop.id);
   assert.deepEqual([...ids].sort(), Object.keys(sceneContext).sort());
+  assert.deepEqual([...ids].sort(), Object.keys(stopCircumstances).sort());
   assert.deepEqual([...ids].sort(), Object.keys(stopMetrics).sort());
   let prevKm = -1;
   for (const id of ids) {
@@ -74,7 +76,7 @@ test('every stop has a date label, a scene, and its local image', () => {
 test('historical context and artwork link to their source', () => {
   const ids = new Set(stops.map(stop => stop.id));
   for (const id of Object.keys(sceneContext)) assert(ids.has(id), id);
-  for (const entry of [expeditionContext, ...Object.values(sceneContext)]) {
+  for (const entry of [expeditionContext, ...Object.values(sceneContext), ...Object.values(stopCircumstances)]) {
     assert(entry.title && entry.text && entry.sourceLabel);
     assert.equal(new URL(entry.source).protocol, 'https:');
   }

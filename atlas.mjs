@@ -2,21 +2,27 @@ import { stops } from './story.mjs';
 import { captions } from './captions.mjs';
 
 import { scenes } from './scenes.mjs?v=storytelling-v6';
-import { mapLabels, routeWaypoints, uncertainLegs, seaLegs, routeLandmarks, alternativeBook4Corridor } from './map-data.mjs?v=storytelling-v6';
-import { createGlobe, createProjector, keepPointInFrame } from './globe.mjs?v=storytelling-v6';
-import { makeTimeline } from './timeline.mjs?v=storytelling-v6';
+import { mapLabels, routeWaypoints, uncertainLegs, seaLegs, routeLandmarks, alternativeBook4Corridor } from './map-data.mjs?v=field-atlas-2';
+import { createGlobe, createProjector, keepPointInFrame } from './globe.mjs?v=field-atlas-2';
+import { makeTimeline } from './timeline.mjs?v=scholarly';
 import { createPlayback } from './playback.mjs';
-import { addHistoricalLayer } from './historical-layer.mjs?v=storytelling-v6';
-import { historicalSources, politicalRegions } from './historical-data.mjs?v=storytelling-v6';
-import { createMapLabels } from './map-labels.mjs';
-import { firstAvailableLabel } from './label-geometry.mjs';
-import { connectPopover } from './popover.mjs';
+import { addHistoricalLayer } from './historical-layer.mjs?v=map-touch';
+import { historicalSources, politicalRegions } from './historical-data.mjs?v=scholarly';
+import { createAdministrationPanel } from './administration-panel.mjs?v=scholarly';
+import { createMapLabels, pointLabelOffsets } from './map-labels.mjs?v=scholarly';
+import { markerBounds } from './label-geometry.mjs?v=scholarly';
+import { connectPopover } from './popover.mjs?v=atlas-controls';
 import { readAtlasLocation, writeAtlasLocation } from './atlas-location.mjs';
-import { connectWorldPanel } from './world-panel.mjs?v=storytelling-v6';
+import { connectWorldPanel } from './world-panel.mjs?v=atlas-controls';
 import { html, link } from './dom.mjs';
-import { createSceneReader } from './scene-reader.mjs?v=storytelling-v7';
+import { createSceneReader } from './scene-reader.mjs?v=atlas-controls';
+import { createPeoplePanel } from './people-panel.mjs?v=field-atlas-2';
 import { bookFor, placeAndBook, formatStopDate } from './journey-format.mjs';
-import { fitMapViewport } from './map-viewport.mjs';
+import { fitMapViewport } from './map-viewport.mjs?v=field-atlas-2';
+import { createMapLinework, linePath } from './map-linework.mjs?v=scholarly';
+import { createMapTargets } from './map-targets.mjs?v=map-touch';
+import { geographicNote, nearbyMapFeature, rangeAxes } from './map-features.mjs?v=map-touch';
+import { cameraForAnchor, mapCoordinateAt } from './map-pinch.mjs?v=map-touch';
 import { primaryQuotes } from './expedition-metrics.mjs?v=storytelling-v6';
 
 const phases = [
@@ -44,6 +50,7 @@ const labelLayouts = {
 const find = selector => document.querySelector(selector);
 const map = find('#expedition-map');
 const mapFrame = find('.map-frame');
+const mapTargets = createMapTargets(mapFrame);
 const masthead = find('.masthead');
 const atlasWindow = find('.atlas-window');
 const intro = find('#journey-intro');
@@ -72,7 +79,6 @@ const nextButton = find('#next-stop');
 const playButton = find('#play-route');
 const zoomIn = find('#zoom-in');
 const zoomOut = find('#zoom-out');
-const reset = find('#zoom-reset');
 const viewRoute = find('#view-route');
 const viewGlobe = find('#view-globe');
 const sources = find('#sources');
@@ -82,17 +88,24 @@ const readerDialog = find('#image-viewer');
 const timelinePanel = find('.timeline-panel');
 const phaseControls = find('#phase-controls');
 const mapKey = find('.map-key');
-const navSources = find('.site-nav a');
+const layersToggle = find('#layers-toggle');
+const placesToggle = find('#places-toggle');
+const placesMenu = find('#places-panel');
+const sourcesToggle = find('#open-sources');
 const closeSources = find('#close-sources');
+const peopleToggle = find('#open-people');
+const routeDebate = find('#route-debate');
+const debateToggle = find('#open-route-debate');
+const administrationCard = find('#administration-card');
+const administrationToggle = find('#open-administration');
 const fullscreen = find('#fullscreen-toggle');
 const timelineBook = find('#timeline-book');
-const stopCounter = find('#stop-counter');
 const playLabel = find('#play-label');
 const speedControl = find('#playback-speed');
 const followControl = find('#follow-camera');
 const layers = {
   route: true, terrain: true, borders: true, worldSites: true,
-  administration: false, neighbors: false, altRoute: false, places: true, grid: true,
+  administration: true, neighbors: false, altRoute: false, places: true, grid: true,
 };
 const scaleBar = find('#map-scale');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -124,7 +137,8 @@ let animation;
 let drawFrame;
 let surface;
 let gesture;
-let suppressClickUntil = 0;
+let lastMapRelease = -Infinity;
+let mapNoteTrigger;
 let drawHistoricalLayer;
 let routeLayer;
 let namesLayer;
@@ -133,11 +147,15 @@ let tracer;
 let viewAtLastDraw;
 let beatProgress = 0;
 let worldFocus;
+let worldReturnHash = '';
 let worldPanel;
 let worldFocusMarker;
 let frameBounds;
 let lastSurfaceView;
 let lastProjectedView;
+let debateFocus;
+let mapQuote;
+let administrativeFocus;
 
 function svg(tag, attrs = {}, content = '') {
   const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -162,17 +180,6 @@ function along(points) {
   return result;
 }
 
-function linePath(line, view) {
-  let path = '';
-  let penDown = false;
-  for (const coordinates of line) {
-    const point = view.locate(coordinates);
-    if (point.visible) path += `${penDown ? 'L' : 'M'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`;
-    penDown = point.visible;
-  }
-  return path;
-}
-
 function setupBase() {
   const base = svg('g', { 'aria-hidden': 'true' });
   const addGrid = (points, regional = false) => {
@@ -194,15 +201,18 @@ function setupBase() {
   }
   riverLayer = svg('g');
   base.append(riverLayer);
-  const labels = [...mapLabels].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
-  for (const label of labels) {
+  const physicalNames = svg('g', { 'aria-label': 'Geographic features' });
+  for (const label of mapLabels) {
     const { name, kind, minScale } = label;
     const minorWater = kind === 'sea' && minScale > 1.1;
-    const node = svg('text', { class: `map-label ${kind}${minorWater ? ' strait' : ''}` }, name);
+    const node = svg('text', { class: `map-label ${kind}${minorWater ? ' strait' : ''}`, visibility: 'hidden' }, name);
+    const note = geographicNote(name);
+    if (note) mapTargets.register(node, trigger => showMapNote(note, trigger), { name });
     mapLabelNodes.push({ node, ...label });
-    base.append(node);
+    physicalNames.append(node);
   }
-  map.append(base);
+  map.append(base, physicalNames);
+  return physicalNames;
 }
 
 function distances(points) {
@@ -237,50 +247,74 @@ function setupRoute() {
   legs.append(trail, tracer);
   routeLayer = legs;
 
-  altRouteLayer = svg('g', { class: 'alt-route-layer', 'aria-hidden': 'true' });
+  altRouteLayer = svg('g', { class: 'alt-route-layer' });
   altRouteShadow = svg('path', { class: 'alt-route-shadow' });
   altRoutePath = svg('path', { class: 'alt-route-path' });
-  altRouteLabel = svg('text', { class: 'alt-route-label' }, alternativeBook4Corridor.name);
+  altRouteLabel = svg('text', { class: 'alt-route-label', visibility: 'hidden' }, alternativeBook4Corridor.name);
   altRouteLayer.append(altRouteShadow, altRoutePath, altRouteLabel);
+  mapTargets.register(altRouteLabel, trigger => showMapNote({
+    name: alternativeBook4Corridor.name,
+    note: 'This eastern corridor illustrates the proposal that the first view of the Black Sea came from a spur near Polut Dağı. The plotted line is a schematic reconstruction.',
+    source: alternativeBook4Corridor.source, citation: 'Brennan and Tuplin’s location study',
+  }, trigger), { name: alternativeBook4Corridor.name });
 
   landmarkLayer = svg('g', { class: 'route-landmarks' });
   for (const landmark of routeLandmarks) {
-    const group = svg('g', { class: 'route-landmark', role: 'button', tabindex: '-1', 'aria-label': `${landmark.name}, Anabasis ${landmark.cite}` });
-    const hit = svg('circle', { class: 'landmark-hit', r: 10 });
-    group.append(
-      svg('title', {}, `${landmark.name} (Anabasis ${landmark.cite}): ${landmark.note}`),
-      hit,
-      svg('circle', { class: 'landmark-dot', r: 2.5 }),
-    );
-    group.addEventListener('click', event => {
-      event.stopPropagation();
-      if (performance.now() < suppressClickUntil) return;
-      showLandmarkCard(landmark);
-    });
-    const text = svg('text', { class: 'landmark-label' }, landmark.name);
+    const group = svg('g', { class: 'route-landmark', visibility: 'hidden' });
+    const dot = svg('circle', { class: 'landmark-dot', r: 2.5 });
+    group.append(svg('title', {}, landmark.name), dot);
+    const match = landmark.cite.match(/^([1-7])\.(\d+)/);
+    const note = {
+      ...landmark,
+      source: match ? `https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_${match[1]}/Chapter_${match[2]}` : undefined,
+      citation: match ? `Read Anabasis ${match[1]}.${match[2]}` : undefined,
+    };
+    const activate = trigger => showMapNote(note, trigger);
+    const text = svg('text', { class: 'landmark-label', visibility: 'hidden', 'aria-hidden': 'true' }, landmark.name);
+    mapTargets.register(dot, activate, { name: landmark.name, pin: true, keyNode: group });
+    mapTargets.register(text, activate, { name: landmark.name, keyboard: false });
     landmarkLayer.append(group, text);
     landmarkNodes.push({ ...landmark, group, text });
   }
   map.append(legs, altRouteLayer, landmarkLayer);
 }
 
-function showLandmarkCard(landmark) {
-  if (!landmarkCard) return;
-  const match = landmark.cite.match(/^([1-7])\.(\d+)/);
-  landmarkCardTitle.textContent = `${landmark.name} · ${landmark.cite}`;
-  landmarkCardNote.textContent = landmark.note;
-  if (match) {
-    landmarkCardLink.href = `https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_${match[1]}/Chapter_${match[2]}`;
-    landmarkCardLink.textContent = `Read Anabasis ${match[1]}.${match[2]}`;
-    landmarkCardLink.hidden = false;
-  } else {
-    landmarkCardLink.hidden = true;
+function showMapNote(entry, trigger) {
+  setPlaying(false);
+  closeLayers();
+  closePlaces();
+  closePlaybackSettings();
+  administrationPanel.dismiss(false);
+  closeWorldDetails(true);
+  if (!sources.hidden) dismissSources(false);
+  if (!intro.hidden) dismissIntro();
+  mapNoteTrigger = trigger;
+  landmarkCardTitle.textContent = entry.name;
+  landmarkCardNote.textContent = entry.note;
+  landmarkCardLink.hidden = !entry.source;
+  if (entry.source) {
+    landmarkCardLink.href = entry.source;
+    landmarkCardLink.textContent = entry.citation ?? 'Read source';
   }
   landmarkCard.hidden = false;
+  lastProjectedView = undefined;
+  queueDraw();
+  if (trigger) landmarkCardTitle.focus({ preventScroll: true });
+  announcement.textContent = entry.name;
 }
 
-function hideLandmarkCard() {
-  if (landmarkCard) landmarkCard.hidden = true;
+function hideLandmarkCard(restoreFocus = false) {
+  if (landmarkCard.hidden) return;
+  landmarkCard.hidden = true;
+  lastProjectedView = undefined;
+  queueDraw();
+  if (restoreFocus) restoreMapFocus(mapNoteTrigger);
+  mapNoteTrigger = undefined;
+}
+
+function restoreMapFocus(trigger) {
+  const visible = trigger?.getClientRects().length && getComputedStyle(trigger).visibility === 'visible';
+  (visible ? trigger : mapFrame).focus({ preventScroll: true });
 }
 
 function drawTrail(view = viewAtLastDraw) {
@@ -326,34 +360,9 @@ function setupMarkers() {
         : svg('circle', { class: 'point', r: 4.5 });
     marker.append(
       svg('title', {}, stop.name),
-      svg('circle', { class: 'tap-zone', r: 13 }),
       svg('circle', { class: 'current-ring', r: 11 }),
       pinShape,
     );
-    marker.addEventListener('click', event => {
-      if (performance.now() < suppressClickUntil && event.detail) return;
-      if (event.detail) {
-        const box = map.getBoundingClientRect();
-        const view = getView();
-        const x = event.clientX - box.left;
-        const y = event.clientY - box.top;
-        const nearest = stops.reduce((candidate, place, index) => {
-          const point = view.locate(place.coords);
-          const distance = markerNodes[index].getAttribute('visibility') === 'visible'
-            ? Math.hypot(point.x - x, point.y - y) : Infinity;
-          return distance < candidate.distance ? { index, distance } : candidate;
-        }, { index: i, distance: Infinity });
-        chooseStop(nearest.index);
-      } else {
-        chooseStop(i);
-      }
-    });
-    marker.addEventListener('keydown', event => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        chooseStop(i);
-      }
-    });
     const setPreview = active => {
       labelNodes[i].classList.toggle('preview', active);
       labelRenderer.forget(labelNodes[i]);
@@ -362,12 +371,15 @@ function setupMarkers() {
     };
     const preview = () => setPreview(true);
     const unpreview = () => setPreview(false);
-    marker.addEventListener('pointerenter', preview);
-    marker.addEventListener('pointerleave', unpreview);
+    marker.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') preview(); });
+    marker.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') unpreview(); });
     marker.addEventListener('focus', preview);
     marker.addEventListener('blur', unpreview);
     const { anchor = 'middle', featured = false } = labelLayouts[stop.id] ?? {};
-    const label = svg('text', { class: featured ? 'map-stop-label featured' : 'map-stop-label', 'text-anchor': anchor }, stop.name);
+    const label = svg('text', { class: featured ? 'map-stop-label featured' : 'map-stop-label', 'text-anchor': anchor, visibility: 'hidden' }, stop.name);
+    const activate = () => chooseStop(i);
+    mapTargets.register(pinShape, activate, { name: marker.getAttribute('aria-label'), pin: true, keyNode: marker });
+    mapTargets.register(label, activate, { name: stop.name, keyboard: false });
     markers.append(marker);
     labels.append(label);
     markerNodes.push(marker);
@@ -407,8 +419,9 @@ function sceneFigure(scene) {
 
 function openScene(trigger) {
   closeLayers?.();
+  closePlaces?.();
   closePlaybackSettings?.();
-  if (sources.open) sources.open = false;
+  if (!sources.hidden) dismissSources(false);
   sceneReader.open(trigger);
 }
 
@@ -432,11 +445,10 @@ function renderStory(stop, i) {
   storyContent.replaceChildren(copy, sceneFigure(scene), summary, expand);
 
   phoneThumb.src = `./assets/previews/thumb-${scene.file}`;
-  phoneStage.textContent = `${formatStopDate(stop)} · ${i + 1}/${stops.length}`;
+  phoneStage.textContent = `Book ${book} · ${formatStopDate(stop)}`;
   phonePlace.textContent = stop.name;
-  phoneScene.setAttribute('aria-label', `Details for ${stop.name}`);
+  phoneScene.setAttribute('aria-label', `Read scene for ${stop.name}`);
   timelineBook.textContent = `Book ${book} · ${formatStopDate(stop)}`;
-  stopCounter.textContent = `${String(i + 1).padStart(2, '0')} / ${stops.length}`;
   previousButton.disabled = i === 0;
   nextButton.disabled = i === stops.length - 1;
 }
@@ -466,22 +478,19 @@ function frameStopCamera(i) {
   return target;
 }
 
-function chooseStop(i) {
+function chooseStop(i, { reveal = false } = {}) {
   if (!stops[i]) return;
+  administrationPanel.dismiss(false);
+  dismissRouteDebate(false);
   hideLandmarkCard();
   const fromOpening = awaitingIntro || !intro.hidden;
-  if (sources.open) sources.open = false;
+  if (!sources.hidden) dismissSources(false);
   setPlaying(false);
   if (fromOpening && i === 0) {
     setMode('route');
     selectStop(i, { move: false });
-  } else if (followControl.checked) {
-    if (worldFocus) {
-      worldFocus = undefined;
-      worldPanel.hide();
-      atlasWindow.classList.remove('world-focused');
-      frameBounds = undefined;
-    }
+  } else if (followControl.checked || reveal) {
+    closeWorldDetails();
     dismissIntro();
     awaitingIntro = false;
     mode = 'free';
@@ -490,7 +499,7 @@ function chooseStop(i) {
     goTo(frameStopCamera(i), { duration: 660 });
   } else {
     if (worldFocus || fromOpening || mode === 'globe') setMode('route');
-    selectStop(i);
+    selectStop(i, { move: false });
   }
   playback.reset(beatDuration(i));
   syncPlayButton(false);
@@ -561,6 +570,12 @@ function setPlaying(playing) {
     }
     return;
   }
+  sceneReader.close(false);
+  if (!routeDebate.hidden || !administrationCard.hidden) {
+    dismissRouteDebate(false);
+    administrationPanel.dismiss(false);
+    setMode('route');
+  }
   if (worldFocus) {
     setMode('route');
     bookmark(selectedIndex);
@@ -596,9 +611,15 @@ function measureCameraFrame() {
   const readerFraming = sceneReader.isSideOpen() || sceneReader.isHalfSheetOpen();
   const scene = readerFraming ? readerDialog : storyPanel;
   const headers = width < 690 ? [masthead, phaseControls, worldCard] : [masthead, phaseControls];
+  const inspector = routeDebate.hidden ? administrationCard : routeDebate;
+  const inspectorBounds = box(inspector);
+  const compactInspector = Boolean(inspectorBounds && height <= 450);
+  if (width < 690 && !compactInspector) headers.push(inspector);
   return fitMapViewport(width, height, {
     headers: headers.map(box),
-    panels: [scene, timelinePanel].map(box),
+    leadingPanel: width >= 690 || compactInspector ? inspectorBounds : undefined,
+    bottomPanel: compactInspector ? box(timelinePanel) : undefined,
+    panels: (compactInspector ? [scene] : [scene, timelinePanel]).map(box),
     tools: readerFraming && width < 690 ? [] : [mapKey, mapModes, mapTools].map(box),
     intro: box(intro),
   });
@@ -611,7 +632,10 @@ function cameraFrame() {
 function getView() {
   const frame = cameraFrame();
   const readerOpen = sceneReader.isSideOpen() || sceneReader.isHalfSheetOpen();
-  const view = { ...frame, ...camera, radius: frame.baseline * camera.scale, focusId: worldFocus?.id, readerOpen };
+  const view = {
+    ...frame, ...camera, radius: frame.baseline * camera.scale,
+    focusId: worldFocus?.id ?? administrativeFocus?.id, worldFocused: Boolean(worldFocus), readerOpen,
+  };
   view.locate = createProjector(view);
   return view;
 }
@@ -624,7 +648,7 @@ function loadRivers() {
   riverRequest ??= import('./assets/map-geometry.mjs').then(({ rivers }) => {
     for (const river of rivers) {
       const node = svg('path', { class: 'map-river' });
-      riverNodes.push({ node, lines: river.lines });
+      riverNodes.push({ node, name: river.name, lines: river.lines });
       riverLayer.append(node);
     }
     lastProjectedView = undefined;
@@ -639,16 +663,19 @@ function draw() {
   const storyMap = !worldFocus && mode === 'route' && view.scale >= .75;
   atlasWindow.classList.toggle('story-map', storyMap);
   view.storyMap = storyMap;
-  const showQuoteContext = !worldFocus && !sceneReader.isHalfSheetOpen() && mode !== 'globe' && view.scale >= .65;
+  const showQuoteContext = !worldFocus && !administrativeFocus && routeDebate.hidden && !sceneReader.isHalfSheetOpen() && mode !== 'globe' && view.scale >= .65;
   const activeQuote = showQuoteContext ? primaryQuotes[stops[selectedIndex].id] : null;
   const showQuote = Boolean(activeQuote?.mapCallout);
-  seaMoment.hidden = !showQuote;
-  if (showQuote) {
-    seaMoment.classList.toggle('is-short', activeQuote.text.length <= 24);
-    momentQuote.textContent = `“${activeQuote.text}”`;
-    momentCite.replaceChildren('Xenophon, ', html('i', '', 'Anabasis'), ` ${activeQuote.cite}`);
+  const visibleQuote = showQuote ? activeQuote : null;
+  if (visibleQuote !== mapQuote) {
+    mapQuote = visibleQuote;
+    seaMoment.hidden = !mapQuote;
+    if (mapQuote) {
+      seaMoment.classList.toggle('is-short', mapQuote.text.length <= 24);
+      momentQuote.textContent = `“${mapQuote.text}”`;
+      momentCite.replaceChildren('Xenophon, ', html('i', '', 'Anabasis'), ` ${mapQuote.cite}`);
+    }
   }
-  if (bordersEra) bordersEra.hidden = !layers.borders;
   const projection = [view.width, view.height, view.x, view.y, view.lon, view.lat, view.radius, view.scale].join(',');
   const surfaceKey = `${projection}|${layers.terrain}|${window.devicePixelRatio}`;
   if (lastSurfaceView !== surfaceKey) {
@@ -656,111 +683,86 @@ function draw() {
     surface.draw({ ...view, terrain: layers.terrain });
   }
   viewAtLastDraw = view;
-  const overlayKey = `${projection}|${selectedIndex}|${worldFocus?.id ?? ''}|${storyMap}|${view.readerOpen}|${Object.values(layers).join(',')}`;
+  const overlayKey = `${projection}|${selectedIndex}|${view.focusId ?? ''}|${storyMap}|${view.readerOpen}|${Object.values(layers).join(',')}`;
   if (lastProjectedView === overlayKey) {
     drawTrail(view);
     return;
   }
   lastProjectedView = overlayKey;
+  bordersEra.hidden = !layers.borders;
+  drawMapLinework(view, projection, layers);
   const viewBox = `0 0 ${view.width} ${view.height}`;
   if (map.getAttribute('viewBox') !== viewBox) map.setAttribute('viewBox', viewBox);
   const positions = stops.map(stop => view.locate(stop.coords));
   routeLayer.style.display = layers.route ? '' : 'none';
   const showPin = i => i === selectedIndex ? layers.route || view.readerOpen : layers.route && view.scale > .39;
   namesLayer.style.display = layers.places && (layers.route || view.readerOpen) ? '' : 'none';
-  const pinBounds = positions.flatMap((point, i) => {
-    if (!point.visible || !showPin(i)) return [];
-    const r = i === selectedIndex ? 12 : 7;
-    return [{ left: point.x - r, right: point.x + r, top: point.y - r, bottom: point.y + r }];
+  const visibleStopIds = new Set();
+  const obstacles = [];
+  positions.forEach((point, index) => {
+    if (!point.visible || !showPin(index)) return;
+    visibleStopIds.add(stops[index].id);
+    obstacles.push(markerBounds(point, index === selectedIndex ? 12 : 7));
   });
-  const callout = seaMoment.hidden ? null : layoutBox(seaMoment, mapFrame.getBoundingClientRect());
-  const occupied = callout ? [...pinBounds, callout] : pinBounds;
-  const { occupied: stopLabels } = labelRenderer.drawStops(view, positions, selectedIndex, layers, occupied);
-  const visibleStopIds = new Set(stops.filter((_, i) =>
-    labelNodes[i].getAttribute('visibility') === 'visible' || (showPin(i) && positions[i].visible),
-  ).map(stop => stop.id));
-  const routeAnchor = layers.route ? positions[selectedIndex] : null;
-  const historicalLabels = drawHistoricalLayer(view, layers, routeAnchor, callout ? [...stopLabels, callout] : stopLabels, visibleStopIds);
-  const focusedPlace = worldFocus?.kind ? view.locate(worldFocus.coords) : undefined;
+  const origin = mapFrame.getBoundingClientRect();
+  for (const card of [seaMoment, worldCard, landmarkCard]) {
+    const box = layoutBox(card, origin);
+    if (box) obstacles.push(box);
+  }
+
+  const history = drawHistoricalLayer(view, layers, visibleStopIds);
+  const contextLabels = history.labels;
+  obstacles.push(...history.markers);
+  const focusLocation = administrativeFocus ?? (worldFocus?.kind ? worldFocus : null);
+  const focusedPlace = focusLocation ? view.locate(focusLocation.coords) : undefined;
+  worldFocusMarker.classList.toggle('is-administration', Boolean(administrativeFocus));
   worldFocusMarker.setAttribute('visibility', focusedPlace?.visible ? 'visible' : 'hidden');
-  if (focusedPlace?.visible) worldFocusMarker.setAttribute('transform', `translate(${focusedPlace.x} ${focusedPlace.y})`);
-  const allOccupied = [...historicalLabels, ...pinBounds];
-  labelRenderer.drawPlaces(view, allOccupied, layers.places);
+  if (focusedPlace?.visible) {
+    worldFocusMarker.setAttribute('transform', `translate(${focusedPlace.x} ${focusedPlace.y})`);
+    obstacles.push(markerBounds(focusedPlace, 10));
+  }
 
   altRouteLayer.style.display = layers.altRoute ? '' : 'none';
   if (layers.altRoute) {
-    const altD = linePath(altRoutePoints, view);
-    altRouteShadow.setAttribute('d', altD);
-    altRoutePath.setAttribute('d', altD);
-    const altPt = view.locate(alternativeBook4Corridor.labelCoords);
-    const altMetrics = { width: 158, above: 12, below: 4 };
-    const altBox = altPt.visible && layers.places
-      ? firstAvailableLabel(altPt, altMetrics, [[-10, -10, 'end'], [10, -10, 'start'], [0, 18, 'middle']], view.labelBounds, allOccupied)
-      : undefined;
-    altRouteLabel.setAttribute('visibility', altBox ? 'visible' : 'hidden');
-    if (altBox) {
-      altRouteLabel.style.textAnchor = altBox.anchor;
-      altRouteLabel.setAttribute('x', altBox.x.toFixed(1));
-      altRouteLabel.setAttribute('y', altBox.y.toFixed(1));
-      allOccupied.push(altBox);
+    const point = view.locate(alternativeBook4Corridor.labelCoords);
+    if (point.visible) {
+      contextLabels.push({
+        node: altRouteLabel, point, priority: 139,
+        offsets: [[-10, -10, 'end'], [10, -10, 'start'], [0, -20, 'middle'], [0, 22, 'middle']],
+      });
+    } else {
+      altRouteLabel.setAttribute('visibility', 'hidden');
     }
   }
 
-  const showLandmarks = layers.route && layers.places && view.scale > .98 && !worldFocus;
+  const showLandmarks = layers.route && layers.places && view.scale > .88 && !worldFocus;
   landmarkLayer.style.display = showLandmarks ? '' : 'none';
   if (showLandmarks) {
+    const detailScale = view.width < 690 ? 1.24 : .98;
     for (const item of landmarkNodes) {
-      if (layers.administration && item.id === 'celaenae-park') {
-        item.group.setAttribute('visibility', 'hidden');
+      const legDistance = Math.abs(indexById.get(item.leg) - selectedIndex);
+      const canShow = !(layers.administration && item.id === 'celaenae-park')
+        && (legDistance < 2 || view.scale > detailScale);
+      const point = canShow ? view.locate(item.coords) : null;
+      const onMap = point?.visible && point.x > 8 && point.x < view.width - 8
+        && point.y > 8 && point.y < view.height - 8;
+      item.group.setAttribute('visibility', onMap ? 'visible' : 'hidden');
+      if (!onMap) {
         item.text.setAttribute('visibility', 'hidden');
         continue;
       }
-      const pt = view.locate(item.coords);
-      const inBounds = pt.visible && pt.x > 8 && pt.x < view.width - 8 && pt.y > 8 && pt.y < view.height - 8;
-      item.group.setAttribute('visibility', inBounds ? 'visible' : 'hidden');
-      if (!inBounds) {
-        item.text.setAttribute('visibility', 'hidden');
-        continue;
-      }
-      item.group.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);
-      allOccupied.push({ left: pt.x - 4, right: pt.x + 4, top: pt.y - 4, bottom: pt.y + 4 });
-      const metrics = { width: item.name.length * 6.2 + 8, above: 11, below: 3 };
-      const box = firstAvailableLabel(pt, metrics, [[7, 3, 'start'], [-7, 3, 'end'], [0, -8, 'middle'], [0, 14, 'middle']], view.labelBounds, allOccupied);
-      item.text.setAttribute('visibility', box ? 'visible' : 'hidden');
-      if (box) {
-        item.text.style.textAnchor = box.anchor;
-        item.text.setAttribute('x', box.x.toFixed(1));
-        item.text.setAttribute('y', box.y.toFixed(1));
-        allOccupied.push(box);
-      }
+      item.group.setAttribute('transform', `translate(${point.x.toFixed(1)} ${point.y.toFixed(1)})`);
+      obstacles.push(markerBounds(point, 5));
+      contextLabels.push({
+        node: item.text, point, offsets: pointLabelOffsets,
+        priority: legDistance === 0 ? 124 : legDistance === 1 ? 107 : 55,
+      });
     }
   }
-  for (const { node, points, regional } of gridNodes) {
-    node.setAttribute('d', layers.grid && regional === (view.scale >= .52) ? linePath(points, view) : '');
-  }
-  if (view.scale > .48) loadRivers();
-  for (const { node, lines } of riverNodes) {
-    node.setAttribute('d', view.scale > .48 ? lines.map(line => linePath(line, view)).join('') : '');
-  }
-  for (const { shadow, line, arrow, points } of layers.route ? routeNodes.slice(1) : []) {
-    const d = linePath(points, view);
-    shadow.setAttribute('d', d);
-    line.setAttribute('d', d);
-    const mid = Math.floor(points.length / 2);
-    const a = points[Math.max(0, mid - 1)];
-    const b = points[Math.min(points.length - 1, mid + 1)];
-    const p1 = view.locate(a);
-    const p2 = view.locate(b);
-    const span = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-    const showArrow = view.scale > .52 && p1.visible && p2.visible && span > 4;
-    arrow.setAttribute('visibility', showArrow ? 'visible' : 'hidden');
-    if (showArrow) {
-      const cx = (p1.x + p2.x) / 2;
-      const cy = (p1.y + p2.y) / 2;
-      const deg = Math.atan2(p2.y - p1.y, p2.x - p1.x) * 180 / Math.PI;
-      arrow.setAttribute('transform', `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${deg.toFixed(1)})`);
-    }
-  }
+  const { occupied: stopLabels } = labelRenderer.drawStops(view, positions, selectedIndex, layers, obstacles);
+  const contextObstacles = [...obstacles, ...stopLabels];
+  drawHistoricalLayer.drawAdministration(view, layers, visibleStopIds, contextObstacles, contextLabels);
+  labelRenderer.drawContext(view, contextObstacles, contextLabels, layers.places);
   stops.forEach((stop, i) => {
     const { x, y, visible } = positions[i];
     const inFrame = visible && x > 5 && x < view.width - 5 && y > 5 && y < view.height - 5;
@@ -823,18 +825,25 @@ function syncMode() {
 function dismissIntro() {
   if (intro.hidden) return;
   intro.hidden = true;
+  awaitingIntro = false;
   atlasWindow.classList.remove('journey-opening');
   frameBounds = undefined;
   queueDraw();
 }
 
+function closeWorldDetails(restoreBookmark = false) {
+  if (!worldFocus) return;
+  worldFocus = undefined;
+  if (restoreBookmark) history.replaceState(history.state, '', location.pathname + location.search + worldReturnHash);
+  worldReturnHash = '';
+  worldPanel.hide();
+  atlasWindow.classList.remove('world-focused');
+  frameBounds = undefined;
+  queueDraw();
+}
+
 function setMode(nextMode) {
-  if (nextMode !== 'free' && worldFocus) {
-    worldFocus = undefined;
-    worldPanel.hide();
-    atlasWindow.classList.remove('world-focused');
-    frameBounds = undefined;
-  }
+  if (nextMode !== 'free') closeWorldDetails();
   if (nextMode === 'route') dismissIntro();
   awaitingIntro = false;
   mode = nextMode;
@@ -845,6 +854,7 @@ function setMode(nextMode) {
 
 function changeZoom(factor, { animate = true } = {}) {
   setPlaying(false);
+  dismissIntro();
   const scale = clamp(camera.scale * factor, globeScale(), 4.2);
   setMode('free');
   if (animate) {
@@ -870,71 +880,140 @@ function glideGlobe(vLon, vLat) {
   animation = requestAnimationFrame(step);
 }
 
-function touchGap() {
-  if (pointers.size < 2) return 0;
-  const [a, b] = [...pointers.values()];
-  return Math.hypot(a.x - b.x, a.y - b.y);
+function surfacePoint(x, y) {
+  const rect = mapFrame.getBoundingClientRect();
+  return { x: x - rect.left, y: y - rect.top };
+}
+
+function gestureCenter() {
+  const [first, second] = pointers.values();
+  return second ? {
+    x: (first.x + second.x) / 2,
+    y: (first.y + second.y) / 2,
+    gap: Math.hypot(first.x - second.x, first.y - second.y),
+  } : { ...first, gap: 0 };
+}
+
+function resetGesture(canTap) {
+  const center = gestureCenter();
+  const view = getView();
+  gesture = {
+    center, view, canTap, moved: false,
+    anchor: center.gap > 0 ? mapCoordinateAt(surfacePoint(center.x, center.y), view) : undefined,
+  };
+}
+
+function isMapSurface(node) {
+  return node instanceof Element && mapFrame.contains(node) && !node.closest('.map-toolbar');
 }
 
 function startPointer(event) {
-  if (event.target.closest('button') || event.button !== 0) return;
+  if (!isMapSurface(event.target) || event.button !== 0) return;
   stopCameraAnimation();
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-  const gap = touchGap();
-  if (pointers.size === 1 || gap) {
-    gesture = {
-      startX: event.clientX, startY: event.clientY,
-      lastLon: camera.lon, lastLat: camera.lat, vLon: 0, vLat: 0,
-      radius: getView().radius, origin: { ...camera }, gap, moved: false,
-    };
-  }
+  resetGesture(pointers.size === 1);
+  if (gesture.canTap) gesture.target = mapTargets.fromNode(event.target);
+}
+
+function tapSlop(pointerType) {
+  return pointerType === 'touch' || pointerType === 'pen' ? 10 : 4;
 }
 
 function movePointer(event) {
   if (!gesture || !pointers.has(event.pointerId)) return;
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-  const gap = touchGap();
-  const dx = event.clientX - gesture.startX;
-  const dy = event.clientY - gesture.startY;
-  if (!gesture.moved && !gap && Math.hypot(dx, dy) < 4) return;
+  const center = gestureCenter();
+  const { center: start } = gesture;
+  const dx = center.x - start.x;
+  const dy = center.y - start.y;
+  if (!gesture.moved && Math.hypot(dx, dy) < tapSlop(event.pointerType) && Math.abs(center.gap - start.gap) < 3) return;
+
   if (!mapFrame.hasPointerCapture(event.pointerId)) mapFrame.setPointerCapture(event.pointerId);
   if (!gesture.moved) {
     gesture.moved = true;
     mapFrame.classList.add('dragging');
     setPlaying(false);
+    if (!intro.hidden) {
+      const point = surfacePoint(start.x, start.y);
+      const anchor = mapCoordinateAt(point, gesture.view);
+      dismissIntro();
+      const frame = cameraFrame();
+      camera.scale = clamp(gesture.view.radius / frame.baseline, frame.world, 4.2);
+      if (anchor) {
+        const view = { ...frame, ...camera, radius: frame.baseline * camera.scale };
+        const adjusted = cameraForAnchor(anchor, point, view);
+        if (adjusted) Object.assign(camera, adjusted);
+      }
+      gesture.view = getView();
+    }
     setMode('free');
   }
-  if (gap && gesture.gap) {
-    camera.scale = clamp(gesture.origin.scale * gap / gesture.gap, globeScale(), 4.2);
-  } else if (!gesture.gap) {
-    const degreesPerPixel = 57.296 / gesture.radius;
-    const nextLon = wrapLon(gesture.origin.lon - dx * degreesPerPixel / Math.max(.4, Math.cos(camera.lat * Math.PI / 180)));
-    const nextLat = clamp(gesture.origin.lat + dy * degreesPerPixel, -83, 83);
-    gesture.vLon = wrapLon(nextLon - gesture.lastLon);
-    gesture.vLat = nextLat - gesture.lastLat;
-    gesture.lastLon = nextLon;
-    gesture.lastLat = nextLat;
-    camera.lon = nextLon;
-    camera.lat = nextLat;
+  const { view } = gesture;
+
+  if (pointers.size > 1) {
+    if (start.gap === 0) {
+      resetGesture(false);
+      return;
+    }
+    camera.scale = clamp(view.scale * center.gap / start.gap, globeScale(), 4.2);
+    if (gesture.anchor) {
+      const anchored = cameraForAnchor(gesture.anchor, surfacePoint(center.x, center.y), {
+        ...view, ...camera, radius: view.baseline * camera.scale,
+      });
+      if (anchored) Object.assign(camera, anchored);
+    }
+  } else {
+    const degreesPerPixel = 57.296 / view.radius;
+    const nextLon = wrapLon(view.lon - dx * degreesPerPixel / Math.max(.4, Math.cos(view.lat * Math.PI / 180)));
+    const nextLat = clamp(view.lat + dy * degreesPerPixel, -83, 83);
+    gesture.velocity = [wrapLon(nextLon - camera.lon), nextLat - camera.lat];
+    gesture.lastMove = event.timeStamp;
+    Object.assign(camera, { lon: nextLon, lat: nextLat });
   }
   queueDraw();
 }
 
+const terrainFeatures = Object.entries(rangeAxes).map(([name, line]) => ({ name, lines: [line] }));
+
+function inspectMapTap(event, pressedTarget) {
+  const { clientX: x, clientY: y } = event;
+  if (!isMapSurface(document.elementFromPoint(x, y))) return;
+  const coarse = event.pointerType !== 'mouse';
+  const target = pressedTarget ?? mapTargets.fromPoint(x, y, coarse);
+  if (target) {
+    target.activate();
+    return;
+  }
+  const view = viewAtLastDraw;
+  if (view?.scale >= .68 && layers.places) {
+    const name = nearbyMapFeature(surfacePoint(x, y), view, [...terrainFeatures, ...riverNodes], coarse ? 14 : 8);
+    if (name) {
+      showMapNote(geographicNote(name));
+      return;
+    }
+  }
+  hideLandmarkCard(false);
+}
+
 function endPointer(event) {
   if (!pointers.delete(event.pointerId)) return;
-  const done = gesture;
-  if (done?.moved) suppressClickUntil = performance.now() + 250;
+  const finished = gesture;
   if (pointers.size) {
-    const [remaining] = pointers.values();
-    gesture = {
-      startX: remaining.x, startY: remaining.y,
-      lastLon: camera.lon, lastLat: camera.lat, vLon: 0, vLat: 0,
-      radius: getView().radius, origin: { ...camera }, gap: 0, moved: true,
-    };
-  } else {
-    gesture = undefined;
-    mapFrame.classList.remove('dragging');
-    if (done?.moved && !done.gap) glideGlobe(clamp(done.vLon, -4, 4), clamp(done.vLat, -3, 3));
+    resetGesture(false);
+    return;
+  }
+  gesture = undefined;
+  lastMapRelease = event.timeStamp;
+  mapFrame.classList.remove('dragging');
+  if (event.type !== 'pointerup' || !finished) return;
+  if (finished.canTap && !finished.moved
+    && Math.hypot(event.clientX - finished.center.x, event.clientY - finished.center.y) < tapSlop(event.pointerType)) {
+    inspectMapTap(event, finished.target);
+    return;
+  }
+  if (finished.velocity && event.timeStamp - finished.lastMove < 85) {
+    const [lon, lat] = finished.velocity;
+    glideGlobe(clamp(lon, -4, 4), clamp(lat, -3, 3));
   }
 }
 
@@ -947,6 +1026,7 @@ function keyboardGlobe(event) {
   event.preventDefault();
   setPlaying(false);
   stopCameraAnimation();
+  dismissIntro();
   setMode('free');
   camera.lon = wrapLon(camera.lon + movement[0]);
   camera.lat = clamp(camera.lat + movement[1], -83, 83);
@@ -954,11 +1034,13 @@ function keyboardGlobe(event) {
 }
 
 function selectFromHash() {
-  if (location.hash === '#sources') sources.open = true;
+  if (location.hash === '#sources') showSources();
   const target = readAtlasLocation(location.hash);
   if (target?.type !== 'stop') return false;
   const index = indexById.get(target.id);
   if (index === undefined) return false;
+  administrationPanel.dismiss(false);
+  dismissRouteDebate(false);
   setPlaying(false);
   if (worldFocus || !intro.hidden) setMode('route');
   selectStop(index, { updateHash: false });
@@ -968,14 +1050,24 @@ function selectFromHash() {
 }
 
 surface = createGlobe(find('#globe-canvas'));
-setupBase();
+const physicalNames = setupBase();
 drawHistoricalLayer = addHistoricalLayer(map, {
-  onSelectWorldSite(id) {
-    if (performance.now() < suppressClickUntil) return;
-    worldPanel?.selectById(id);
+  targets: mapTargets,
+  onSelectWorldSite(id, trigger) {
+    worldPanel?.selectById(id, { recenter: false, trigger });
   },
+  onSelectAdministration: openAdministration,
+  onSelectNeighbor: showMapNote,
 });
 setupRoute();
+const drawMapLinework = createMapLinework({
+  grid: gridNodes,
+  rivers: riverNodes,
+  legs: routeNodes,
+  alternative: { line: altRoutePath, shadow: altRouteShadow, points: altRoutePoints },
+  requestRivers: loadRivers,
+});
+map.append(physicalNames);
 setupMarkers();
 worldFocusMarker = svg('g', { class: 'world-focus-marker', visibility: 'hidden', 'aria-hidden': 'true' });
 worldFocusMarker.append(svg('circle', { r: 10 }), svg('circle', { r: 3.5 }));
@@ -995,7 +1087,7 @@ const playback = createPlayback({
   onProgress(fraction) {
     beatProgress = fraction;
     timeline.setProgress(fraction);
-    drawTrail();
+    if (drawFrame === undefined) drawTrail();
   },
   onStateChange(playing) {
     syncPlayButton(playing);
@@ -1005,29 +1097,75 @@ const playback = createPlayback({
     }
   },
 });
+const peoplePanel = createPeoplePanel({
+  selectedStop: () => selectedIndex,
+  onVisitStop(index) {
+    chooseStop(index);
+    if (readerDialog.open) find('#image-viewer-title').focus({ preventScroll: true });
+    else scenePreviewControl().focus({ preventScroll: true });
+  },
+});
+function openPeople(options) {
+  setPlaying(false);
+  closeLayers();
+  closePlaces();
+  closePlaybackSettings();
+  if (!sources.hidden) dismissSources(false);
+  peoplePanel.open(options);
+}
+peopleToggle.addEventListener('click', () => openPeople({ trigger: peopleToggle }));
+
+function scenePreviewControl() {
+  const trigger = phoneScene.getClientRects().length ? phoneScene : find('.scene-action');
+  return trigger?.getClientRects().length ? trigger : mapFrame;
+}
+
+const administrationPanel = createAdministrationPanel(administrationCard, {
+  fallbackFocus: () => placesToggle,
+  onFocus(entry) {
+    administrativeFocus = entry;
+    administrationToggle.setAttribute('aria-expanded', 'true');
+    resizeMap();
+    const [lon, lat] = entry.coords;
+    const scale = clamp(camera.scale, .9, 1.5);
+    goTo({ lon, lat, scale });
+    announcement.textContent = 'Map centered on ' + entry.name;
+  },
+  onClose() {
+    administrativeFocus = undefined;
+    administrationToggle.setAttribute('aria-expanded', 'false');
+    resizeMap();
+  },
+});
+function openAdministration(id, trigger) {
+  setPlaying(false);
+  if (worldFocus) showPreset('route');
+  dismissRouteDebate(false);
+  hideLandmarkCard();
+  closeLayers();
+  closePlaces();
+  closePlaybackSettings();
+  if (!sources.hidden) dismissSources(false);
+  dismissIntro();
+  setMode('free');
+  layers.administration = true;
+  layerMenu.querySelector('[data-layer="administration"]').checked = true;
+  administrationPanel.open(id, trigger);
+}
+administrationToggle.addEventListener('click', () => openAdministration('sardis-lydia', administrationToggle));
+
 const sceneReader = createSceneReader(readerDialog, {
   index: () => selectedIndex,
   select: chooseStop,
   pause: () => setPlaying(false),
-  isAltRoute: () => layers.altRoute,
-  onToggleAltRoute() {
-    layers.altRoute = !layers.altRoute;
-    const checkbox = layerMenu.querySelector('[data-layer="altRoute"]');
-    if (checkbox) checkbox.checked = layers.altRoute;
-    if (layers.altRoute && camera.scale < 1.1) {
-      mode = 'free';
-      syncMode();
-      goTo({ lon: 40.3, lat: 40.1, scale: 1.38 });
-    }
-    lastProjectedView = undefined;
-    queueDraw();
-  },
+  openPeople,
+  openRouteDebate: showRouteDebate,
   onLayout(sideOpen, halfSheet) {
     atlasWindow.classList.toggle('scene-reading', sideOpen);
     atlasWindow.classList.toggle('sheet-reading', Boolean(halfSheet));
     storyPanel.inert = sideOpen;
     frameBounds = undefined;
-    if (sideOpen || halfSheet) {
+    if (followControl.checked && (sideOpen || halfSheet)) {
       const frame = cameraFrame();
       const adjusted = keepPointInFrame(stops[selectedIndex].coords, {
         ...frame, ...camera, radius: frame.baseline * camera.scale,
@@ -1036,10 +1174,7 @@ const sceneReader = createSceneReader(readerDialog, {
     }
     resizeMap();
   },
-  fallbackFocus() {
-    const trigger = phoneScene.getClientRects().length ? phoneScene : find('.scene-action');
-    return trigger?.getClientRects().length ? trigger : mapFrame;
-  },
+  fallbackFocus: scenePreviewControl,
 });
 const initialLocation = readAtlasLocation(location.hash);
 if (initialLocation?.type === 'stop' && indexById.has(initialLocation.id)) {
@@ -1054,7 +1189,6 @@ if (mode === 'globe') camera.scale = globeScale();
 
 function refreshTypography() {
   labelRenderer.clearMetrics();
-  drawHistoricalLayer.refreshMetrics?.();
   lastProjectedView = undefined;
   resizeMap();
 }
@@ -1068,7 +1202,7 @@ function resizeMap() {
 }
 
 const observer = new ResizeObserver(resizeMap);
-for (const node of [mapFrame, masthead, phaseControls, timelinePanel, storyPanel, mapModes, mapTools]) observer.observe(node);
+for (const node of [mapFrame, masthead, phaseControls, timelinePanel, storyPanel, mapModes, mapTools, routeDebate, administrationCard]) observer.observe(node);
 surface.ready.then(queueDraw);
 queueDraw();
 
@@ -1092,14 +1226,12 @@ timelinePanel.addEventListener('keydown', event => {
   }
 });
 phoneScene.addEventListener('click', () => openScene(phoneScene));
-phoneBegin.addEventListener('click', () => {
+function beginJourney() {
   chooseStop(0);
-  phoneScene.focus({ preventScroll: true });
-});
-find('#begin-journey').addEventListener('click', () => {
-  chooseStop(0);
-  find('.scene-action').focus({ preventScroll: true });
-});
+  openScene(scenePreviewControl());
+}
+phoneBegin.addEventListener('click', beginJourney);
+find('#begin-journey').addEventListener('click', beginJourney);
 find('#explore-globe').addEventListener('click', () => {
   dismissIntro();
   showPreset('globe');
@@ -1118,12 +1250,17 @@ followControl.addEventListener('change', () => {
 zoomIn.addEventListener('click', () => changeZoom(1.36));
 zoomOut.addEventListener('click', () => changeZoom(1 / 1.36));
 function showPreset(preset) {
+  administrationPanel.dismiss(false);
+  dismissRouteDebate(false);
+  hideLandmarkCard();
+  closeLayers();
+  closePlaces();
   const returningFromWorld = Boolean(worldFocus);
   setPlaying(false);
+  dismissIntro();
   setMode(preset);
   if (returningFromWorld) bookmark(selectedIndex);
 }
-reset.addEventListener('click', () => showPreset('route'));
 viewRoute.addEventListener('click', () => showPreset('route'));
 viewGlobe.addEventListener('click', () => showPreset('globe'));
 sceneToggle.addEventListener('click', () => {
@@ -1140,46 +1277,127 @@ mapFrame.addEventListener('pointerdown', startPointer);
 mapFrame.addEventListener('pointermove', movePointer);
 window.addEventListener('pointerup', endPointer);
 window.addEventListener('pointercancel', endPointer);
+mapFrame.addEventListener('lostpointercapture', event => { if (event.target === mapFrame) endPointer(event); });
+mapFrame.addEventListener('click', event => {
+  if ((event.detail === 0 && !event.pointerType) || !isMapSurface(event.target)) return;
+  // Some browsers deliver a click without the preceding pointer events.
+  // Ignore the synthetic click when the map already processed the gesture.
+  if (event.timeStamp - lastMapRelease >= 500) inspectMapTap(event, mapTargets.fromNode(event.target));
+});
 mapFrame.addEventListener('keydown', keyboardGlobe);
 mapFrame.addEventListener('wheel', event => {
+  if (!isMapSurface(event.target) || event.deltaY === 0) return;
   event.preventDefault();
   const sensitivity = event.deltaMode ? .05 : event.ctrlKey ? .008 : .0025;
   const factor = Math.exp(clamp(-event.deltaY * sensitivity, -.45, .45));
   changeZoom(factor, { animate: false });
 }, { passive: false });
-navSources.addEventListener('click', event => {
-  event.preventDefault();
+function showSources() {
+  administrationPanel.dismiss(false);
+  sources.hidden = false;
+  sourcesToggle.setAttribute('aria-expanded', 'true');
+  sources.scrollTop = 0;
+}
+
+function dismissSources(restoreFocus = true) {
+  sources.hidden = true;
+  sourcesToggle.setAttribute('aria-expanded', 'false');
+  if (location.hash === '#sources') history.replaceState(null, '', location.pathname + location.search);
+  if (restoreFocus) placesToggle.focus({ preventScroll: true });
+}
+
+sourcesToggle.addEventListener('click', () => {
   setPlaying(false);
   closeLayers();
+  closePlaces();
   closePlaybackSettings();
-  sources.open = true;
-  closeSources.focus({ preventScroll: true });
+  dismissRouteDebate(false);
+  showSources();
+  find('#sources-heading').focus({ preventScroll: true });
 });
-function dismissSources() {
-  sources.open = false;
-  navSources.focus({ preventScroll: true });
+closeSources.addEventListener('click', () => dismissSources());
+
+function showRouteDebate(trigger) {
+  setPlaying(false);
+  closeLayers();
+  closePlaces();
+  closePlaybackSettings();
+  if (!sources.hidden) dismissSources(false);
+  hideLandmarkCard();
+  if (readerDialog.open && readerDialog.dataset.presentation === 'sheet') sceneReader.close(false);
+  if (timelinePanel.dataset.stationsExpanded === 'true') setStationsExpanded(false);
+  showPreset('route');
+  mode = 'free';
+  syncMode();
+  layers.route = true;
+  layerMenu.querySelector('[data-layer="route"]').checked = true;
+  layers.altRoute = true;
+  routeDebate.hidden = false;
+  debateToggle.setAttribute('aria-expanded', 'true');
+  resizeMap();
+
+  const center = { lon: 40.63, lat: 40.09 };
+  const frame = cameraFrame();
+  const { left, right, top, bottom } = frame.labelBounds;
+  const project = createProjector({ ...center, x: 0, y: 0, radius: 1 });
+  const primary = stops[indexById.get('mount-theches')].coords;
+  const points = [...alternativeBook4Corridor.points, primary].map(project);
+  const spanX = Math.max(...points.map(point => Math.abs(point.x)));
+  const spanY = Math.max(...points.map(point => Math.abs(point.y)));
+  const scale = Math.min((right - left) * .38 / spanX, (bottom - top) * .37 / spanY) / frame.baseline;
+  goTo({ ...center, scale: clamp(scale, globeScale(), 4.2) });
+  debateFocus = trigger;
+  find('#route-debate-title').focus({ preventScroll: true });
 }
-closeSources.addEventListener('click', dismissSources);
-sources.querySelector('summary').addEventListener('click', event => {
-  event.preventDefault();
-  dismissSources();
-});
-sources.addEventListener('toggle', () => navSources.setAttribute('aria-expanded', String(sources.open)));
-landmarkCardClose?.addEventListener('click', hideLandmarkCard);
+
+function dismissRouteDebate(restoreFocus = true) {
+  if (routeDebate.hidden) return;
+  layers.altRoute = false;
+  routeDebate.hidden = true;
+  debateToggle.setAttribute('aria-expanded', 'false');
+  resizeMap();
+  lastProjectedView = undefined;
+  if (restoreFocus) {
+    const trigger = debateFocus?.getClientRects().length ? debateFocus : placesToggle;
+    trigger.focus({ preventScroll: true });
+  }
+  debateFocus = undefined;
+}
+
+debateToggle.addEventListener('click', () => showRouteDebate(debateToggle));
+find('#close-route-debate').addEventListener('click', () => dismissRouteDebate());
+landmarkCardClose.addEventListener('click', () => hideLandmarkCard(true));
 document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || peoplePanel.isOpen()) return;
+  const active = document.activeElement;
   if (event.key === 'Escape') {
-    if (landmarkCard && !landmarkCard.hidden) {
-      hideLandmarkCard();
+    if (!landmarkCard.hidden) {
+      hideLandmarkCard(true);
       return;
     }
-    if (sources.open && sources.contains(document.activeElement)) {
+    if (!worldCard.hidden && (worldCard.contains(active) || mapFrame.contains(active) || active === document.body)) {
+      find('#close-world-detail').click();
+      return;
+    }
+    if (!sources.hidden && sources.contains(active)) {
       dismissSources();
+      return;
+    }
+    if (!routeDebate.hidden && routeDebate.contains(active)) {
+      dismissRouteDebate();
       return;
     }
   }
   if (event.altKey || event.ctrlKey || event.metaKey) return;
-  const tag = document.activeElement?.tagName;
-  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+  if (event.key.toLowerCase() === 's' && readerDialog.open && readerDialog.contains(active)) {
+    sceneReader.close();
+    return;
+  }
+  const timelineActive = timelinePanel.contains(active) || phaseControls.contains(active);
+  const mapActive = mapFrame.contains(active);
+  const pageActive = active === document.body;
+  if ((!timelineActive && !mapActive && !pageActive)
+    || active?.matches('input, select, textarea') || active?.isContentEditable) return;
   if (event.key === '[') {
     event.preventDefault();
     chooseStop(selectedIndex - 1);
@@ -1187,10 +1405,10 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     chooseStop(selectedIndex + 1);
   } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight')
-    && document.activeElement !== mapFrame && !stations.contains(document.activeElement)) {
+    && (pageActive || timelineActive) && !stations.contains(active)) {
     event.preventDefault();
     chooseStop(selectedIndex + (event.key === 'ArrowRight' ? 1 : -1));
-  } else if (event.key === ' ' && tag !== 'BUTTON' && tag !== 'A' && tag !== 'SUMMARY') {
+  } else if (event.key === ' ' && (pageActive || active === mapFrame || active === timelinePanel)) {
     event.preventDefault();
     setPlaying(!playback.isPlaying());
   } else if (event.key === 'r' || event.key === 'R') {
@@ -1199,7 +1417,8 @@ document.addEventListener('keydown', event => {
     showPreset('globe');
   } else if (event.key === 's' || event.key === 'S') {
     if (readerDialog.open) sceneReader.close();
-    else openScene(find('.scene-action') ?? phoneScene);
+    else if (!intro.hidden) beginJourney();
+    else openScene(scenePreviewControl());
   }
 });
 if (document.fullscreenEnabled && document.documentElement.requestFullscreen) {
@@ -1232,22 +1451,20 @@ for (const region of politicalRegions) {
   polityLegend.append(entry);
 }
 polityLegend.hidden = !layers.borders;
-const closeLayers = connectPopover(find('#layers-toggle'), layerMenu);
-const closePlaybackSettings = connectPopover(find('#playback-settings-toggle'), find('#playback-settings'));
+const closeLayers = connectPopover(layersToggle, layerMenu);
+const closePlaces = connectPopover(placesToggle, placesMenu, '#world-search', { focusOnTouch: false });
+const playbackSettingsToggle = find('#playback-settings-toggle');
+const closePlaybackSettings = connectPopover(playbackSettingsToggle, find('#playback-settings'));
+placesToggle.addEventListener('click', () => { closeLayers(); closePlaybackSettings(); });
+layersToggle.addEventListener('click', () => { closePlaces(); closePlaybackSettings(); });
+playbackSettingsToggle.addEventListener('click', () => { closeLayers(); closePlaces(); });
 layerMenu.addEventListener('change', event => {
   if (!(event.target instanceof HTMLInputElement)) return;
   const { layer } = event.target.dataset;
   layers[layer] = event.target.checked;
   if (layer === 'borders') polityLegend.hidden = !layers.borders;
-  if (layer === 'altRoute') {
-    sceneReader.refresh();
-    if (layers.altRoute && camera.scale < 1.05) {
-      mode = 'free';
-      syncMode();
-      goTo({ lon: 40.3, lat: 40.1, scale: 1.38 });
-    }
-  }
-  if ((layer === 'administration' || layer === 'neighbors') && layers[layer] && camera.scale < .34) showPreset('route');
+  if (layer === 'route' && !layers.route) dismissRouteDebate(false);
+  if (layer === 'administration' && !layers.administration) administrationPanel.dismiss(false);
   queueDraw();
 });
 worldPanel = connectWorldPanel({
@@ -1256,19 +1473,21 @@ worldPanel = connectWorldPanel({
     lastProjectedView = undefined;
     queueDraw();
   },
-  onBrowse() {
-    setPlaying(false);
-    closeLayers();
-    sources.open = true;
-    const heading = find('#world-notes h2');
-    heading.tabIndex = -1;
-    heading.focus();
+  onStop(index) {
+    closePlaces();
+    layers.route = true;
+    layerMenu.querySelector('[data-layer="route"]').checked = true;
+    chooseStop(index, { reveal: true });
+    scenePreviewControl().focus({ preventScroll: true });
   },
-  onFocus(entry, zoom) {
+  onFocus(entry, zoom, { recenter }) {
+    administrationPanel.dismiss(false);
+    dismissRouteDebate(false);
     sceneReader.close(false);
     setPlaying(false);
     dismissIntro();
     setMode('free');
+    if (!worldFocus) worldReturnHash = readAtlasLocation(location.hash)?.type === 'stop' ? location.hash : '';
     worldFocus = entry;
     atlasWindow.classList.add('world-focused');
     frameBounds = undefined;
@@ -1280,11 +1499,16 @@ worldPanel = connectWorldPanel({
     }
     polityLegend.hidden = !layers.borders;
     closeLayers();
+    closePlaces();
     hideLandmarkCard();
-    if (sources.open) dismissSources();
-    goTo({ lon: entry.coords[0], lat: entry.coords[1], scale: Math.max(globeScale(), zoom ?? globeScale()) });
-    worldCard.querySelector('#world-return').focus({ preventScroll: true });
-    announcement.textContent = 'Globe centered on ' + entry.name;
+    if (!sources.hidden) dismissSources(false);
+    if (recenter) goTo({ lon: entry.coords[0], lat: entry.coords[1], scale: Math.max(globeScale(), zoom ?? globeScale()) });
+    else queueDraw();
+    announcement.textContent = entry.name;
+  },
+  onDismiss(trigger) {
+    closeWorldDetails(true);
+    restoreMapFocus(placesMenu.contains(trigger) ? placesToggle : trigger);
   },
   onReturn() {
     showPreset('route');

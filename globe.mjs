@@ -1,26 +1,24 @@
 const RADIANS = Math.PI / 180;
-// Natural Earth shaded relief and physical vectors, public domain. The global
-// texture uses 1:50m data. The regional texture uses 1:10m data at native relief
-// resolution, with a finer shoreline mask in the alpha channel.
+// Modern NOAA ETOPO 2022 elevation and bathymetry, shaded with Natural
+// Earth 1:50m relief worldwide and ETOPO slopes regionally. Shorelines
+// use Natural Earth 1:50m worldwide and 1:10m in the regional crop.
 const smallScreen = globalThis.matchMedia?.('(max-width: 52rem)').matches;
-const COMPACT_TEXTURE_URL = new URL('./assets/globe-relief-compact.webp', import.meta.url).href;
-const TEXTURE_URL = new URL('./assets/globe-relief.webp', import.meta.url).href;
-const REGIONAL_TEXTURE_URL = new URL('./assets/globe-detail.webp', import.meta.url).href;
-// West, south, east, north. This is the crop in scripts/build-globe-detail.py.
+const COMPACT_TEXTURE_URL = new URL('./assets/globe-physical-world-compact.webp', import.meta.url).href;
+const TEXTURE_URL = new URL('./assets/globe-physical-world.webp', import.meta.url).href;
+const REGIONAL_TEXTURE_URL = new URL('./assets/globe-physical-etopo.webp', import.meta.url).href;
+// West, south, east, north. This is the crop in scripts/build-globe-physical.py.
 const REGIONAL_BOUNDS = [20, 25, 52, 47];
 const DETAIL_MIN_RADIUS = 340;
 const DETAIL_FULL_RADIUS = 740;
 const DETAIL_BLEND_DEGREES = 2.2;
-const HALO_RATIO = .085;
-const HALO_PIXELS = 36;
+const HALO_RATIO = .1;
+const HALO_PIXELS = 44;
+const INCIDENT_LIGHT = [-.48, .46, .745];
 const SHADE = {
-  atmosphere: [57, 102, 121],
-  atmosphereLight: [41, 48, 43],
-  ocean: [15, 31, 40],
-  oceanCenter: [12, 23, 25],
-  oceanLight: [3, 8, 12],
-  land: [89, 84, 74],
-  landLight: [118, 105, 79],
+  atmosphere: [39, 86, 103],
+  atmosphereLight: [90, 104, 98],
+  ocean: [17, 42, 57],
+  land: [159, 148, 123],
 };
 
 const shaderColor = values => `vec3(${values.map(channel => (channel / 255).toFixed(6)).join(', ')})`;
@@ -134,7 +132,14 @@ uniform vec3 center;
 const float PI = 3.141592653589793;
 const vec3 atmosphere = ${shaderColor(SHADE.atmosphere)};
 const vec3 atmosphereLight = ${shaderColor(SHADE.atmosphereLight)};
-const vec3 incidentLight = vec3(-0.49, 0.56, 0.67);
+const vec3 incidentLight = vec3(${INCIDENT_LIGHT.join(', ')});
+
+vec3 terrainColor(vec4 sampleColor) {
+  if (sampleColor.a == 0.0) return ${shaderColor(SHADE.ocean)};
+  if (terrainEnabled) return sampleColor.rgb / sampleColor.a;
+  float land = smoothstep(0.28, 0.72, (sampleColor.a * 255.0 - 128.0) / 127.0);
+  return mix(${shaderColor(SHADE.ocean)}, ${shaderColor(SHADE.land)}, land);
+}
 
 void main() {
   vec2 point = (vec2(gl_FragCoord.x, height - gl_FragCoord.y) - origin) / radius;
@@ -149,7 +154,7 @@ void main() {
     if (edge > 1.0 + haloWidth) {
       gl_FragColor = vec4(0.0);
     } else {
-      float alpha = 0.30 * exp(-4.8 * (edge - 1.0) / haloWidth);
+      float alpha = 0.37 * exp(-4.8 * (edge - 1.0) / haloWidth);
       gl_FragColor = vec4(sky * alpha, alpha);
     }
     return;
@@ -172,44 +177,24 @@ void main() {
 #else
   vec4 sampleColor = texture2D(earth, uv);
 #endif
+  vec3 surface = terrainColor(sampleColor);
   float detailZoom = smoothstep(${DETAIL_MIN_RADIUS}.0, ${DETAIL_FULL_RADIUS}.0, min(radius.x, radius.y));
   if (regionalLoaded && detailZoom > 0.0) {
     vec2 geographic = vec2(longitude, latitude) * (180.0 / PI);
     vec2 local = geographic - regionalBounds.xy;
     vec2 span = regionalBounds.zw - regionalBounds.xy;
     vec2 toEdge = min(local, span - local);
-    float blend = detailZoom * smoothstep(0.0, ${DETAIL_BLEND_DEGREES}, min(toEdge.x, toEdge.y));
-    if (blend > 0.0) {
+    float detailBlend = detailZoom * smoothstep(0.0, ${DETAIL_BLEND_DEGREES}, min(toEdge.x, toEdge.y));
+    if (detailBlend > 0.0) {
       vec2 texel = local / span;
       vec4 detail = texture2D(regionalEarth, vec2(texel.x, 1.0 - texel.y));
-      sampleColor = mix(sampleColor, detail, blend);
+      surface = mix(surface, terrainColor(detail), detailBlend);
     }
   }
-
   float illumination = max(0.0, dot(normal, incidentLight));
-  float gray = terrainEnabled && sampleColor.a > 0.0 ? sampleColor.r / sampleColor.a : 206.0 / 255.0;
-  if (terrainEnabled && sampleColor.a > 0.35) {
-    vec2 stepUv = vec2(1.0 / 4096.0, 1.0 / 2048.0);
-    vec4 n1 = texture2D(earth, uv + vec2(stepUv.x, 0.0));
-    vec4 n2 = texture2D(earth, uv - vec2(stepUv.x, 0.0));
-    vec4 n3 = texture2D(earth, uv + vec2(0.0, stepUv.y));
-    vec4 n4 = texture2D(earth, uv - vec2(0.0, stepUv.y));
-    float aSum = n1.a + n2.a + n3.a + n4.a;
-    if (aSum > 1.8) {
-      float blurGray = (n1.r + n2.r + n3.r + n4.r) / aSum;
-      float sharp = 0.65 * (1.0 - detailZoom * 0.65);
-      gray = clamp(gray + (gray - blurGray) * sharp, 0.0, 1.0);
-    }
-  }
-  float landMask = smoothstep(0.28, 0.72, sampleColor.a);
-  float landTone = clamp(0.50 + (gray - 0.78) * 2.75, 0.0, 1.0);
-  vec3 stone = ${shaderColor(SHADE.land)} + landTone * ${shaderColor(SHADE.landLight)};
-  float glint = illumination * illumination;
-  vec3 ocean = ${shaderColor(SHADE.ocean)} + z * ${shaderColor(SHADE.oceanCenter)}
-    + glint * glint * ${shaderColor(SHADE.oceanLight)};
-  vec3 surface = mix(ocean, stone, landMask) * (0.80 + 0.24 * illumination);
+  surface *= 0.71 + 0.33 * illumination;
 
-  vec3 color = mix(surface, sky, 0.26 * pow(1.0 - z, 3.4));
+  vec3 color = mix(surface, sky, 0.34 * pow(1.0 - z, 3.4));
   float coverage = 1.0 - 0.70 * smoothstep(1.0 - softness, 1.0, edge);
   gl_FragColor = vec4(color * coverage, coverage);
 }`;
@@ -295,7 +280,8 @@ function createWebGLRenderer(canvas) {
   gl.clearColor(0, 0, 0, 0);
 
   const uniforms = Object.fromEntries(
-    ['height', 'origin', 'radius', 'east', 'north', 'center', 'regionalLoaded', 'terrainEnabled', 'regionalBounds']
+    ['height', 'origin', 'radius', 'east', 'north', 'center',
+      'regionalLoaded', 'terrainEnabled', 'regionalBounds']
       .map(name => [name, gl.getUniformLocation(program, name)]),
   );
   const buffer = gl.createBuffer();
@@ -326,6 +312,7 @@ function createWebGLRenderer(canvas) {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   gl.uniform1i(gl.getUniformLocation(program, 'regionalEarth'), 1);
   gl.uniform4fv(uniforms.regionalBounds, REGIONAL_BOUNDS);
+
   gl.activeTexture(gl.TEXTURE0);
   const maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   let clip;
@@ -400,22 +387,22 @@ function fitImage(image, maxDimension) {
   return canvas;
 }
 
-function imagePixels(image) {
-  const source = document.createElement('canvas');
-  source.width = image.width;
-  source.height = image.height;
-  const context = source.getContext('2d', { willReadFrequently: true });
-  context.drawImage(image, 0, 0);
+function imagePixels(image, maxWidth) {
+  const source = fitImage(image, maxWidth);
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(source, 0, 0);
   const { data, width, height } = context.getImageData(0, 0, source.width, source.height);
-  // Mirror GL's premultiplication so filtering a coastline doesn't darken it.
-  // The software renderer only requires gray and alpha, not all four channels.
-  const samples = new Uint8Array(width * height * 2);
-  for (let pixel = 0, texel = 0; pixel < data.length; pixel += 4, texel += 2) {
-    const alpha = data[pixel + 3];
-    samples[texel] = Math.round(data[pixel] * alpha / 255);
-    samples[texel + 1] = alpha;
+  // Match GPU premultiplication when filtering the color-mapped shore.
+  for (let pixel = 0; pixel < data.length; pixel += 4) {
+    const opacity = data[pixel + 3] / 255;
+    data[pixel] *= opacity;
+    data[pixel + 1] *= opacity;
+    data[pixel + 2] *= opacity;
   }
-  return { samples, width, height };
+  return { samples: data, width, height };
 }
 
 function blendChannel(samples, a, b, c, d, x, y) {
@@ -424,7 +411,7 @@ function blendChannel(samples, a, b, c, d, x, y) {
   return Math.round(top + (bottom - top) * y);
 }
 
-function sampleTexture({ samples, width, height }, u, v, wrapLongitude) {
+function sampleTexture({ samples, width, height }, u, v, wrapLongitude, terrainEnabled) {
   const x = u * width - 0.5;
   const y = v * height - 0.5;
   const column = Math.floor(x);
@@ -433,15 +420,18 @@ function sampleTexture({ samples, width, height }, u, v, wrapLongitude) {
   const right = column + 1 >= width ? (wrapLongitude ? 0 : width - 1) : column + 1;
   const top = Math.max(0, row) * width;
   const bottom = Math.min(height - 1, row + 1) * width;
-  const a = (top + left) * 2;
-  const b = (top + right) * 2;
-  const c = (bottom + left) * 2;
-  const d = (bottom + right) * 2;
+  const a = (top + left) * 4;
+  const b = (top + right) * 4;
+  const c = (bottom + left) * 4;
+  const d = (bottom + right) * 4;
   const xMix = x - column;
   const yMix = y - row;
-  const gray = blendChannel(samples, a, b, c, d, xMix, yMix);
-  const alpha = blendChannel(samples, a + 1, b + 1, c + 1, d + 1, xMix, yMix);
-  return (gray << 8) | alpha;
+  const alpha = blendChannel(samples, a + 3, b + 3, c + 3, d + 3, xMix, yMix);
+  if (!terrainEnabled) return alpha;
+  const red = blendChannel(samples, a, b, c, d, xMix, yMix);
+  const green = blendChannel(samples, a + 1, b + 1, c + 1, d + 1, xMix, yMix);
+  const blue = blendChannel(samples, a + 2, b + 2, c + 2, d + 2, xMix, yMix);
+  return (red << 24) | (green << 16) | (blue << 8) | alpha;
 }
 
 function smoothstep(progress) {
@@ -453,20 +443,19 @@ function createSoftwareRenderer(canvas, output) {
   let terrain;
   let regionalTerrain;
   let frame;
+  const [lightX, lightY, lightZ] = INCIDENT_LIGHT;
   const [skyR, skyG, skyB] = SHADE.atmosphere;
   const [litSkyR, litSkyG, litSkyB] = SHADE.atmosphereLight;
   const [oceanR, oceanG, oceanB] = SHADE.ocean;
-  const [deepR, deepG, deepB] = SHADE.oceanCenter;
-  const [glintR, glintG, glintB] = SHADE.oceanLight;
   const [landR, landG, landB] = SHADE.land;
-  const [litLandR, litLandG, litLandB] = SHADE.landLight;
+  const terrainCoverage = sample => smoothstep((((sample & 255) - 128) / 127 - .28) / .44);
 
   return {
     setImage(image) {
-      terrain = imagePixels(image);
+      terrain = imagePixels(image, 2048);
     },
     setRegionalImage(image) {
-      regionalTerrain = imagePixels(image);
+      regionalTerrain = imagePixels(image, 1920);
     },
     draw(camera) {
       const scale = Math.min(1, 800 / Math.max(camera.width, camera.height));
@@ -482,6 +471,7 @@ function createSoftwareRenderer(canvas, output) {
       const halo = Math.min(HALO_RATIO, HALO_PIXELS / pixelRadius);
       const haloDistance = (1 + halo) ** 2;
       const limbWidth = 1.3 / pixelRadius;
+      const opaqueDisk = Math.max(0, 1 - limbWidth) ** 2;
       const detailZoom = regionalTerrain
         ? smoothstep((pixelRadius - DETAIL_MIN_RADIUS) / (DETAIL_FULL_RADIUS - DETAIL_MIN_RADIUS)) : 0;
       const terrainEnabled = camera.terrain !== false;
@@ -500,7 +490,7 @@ function createSoftwareRenderer(canvas, output) {
           const x = ((column + 0.5) / xScale - camera.x) / camera.radius;
           const distance = x * x + ySquared;
           const i = (row * width + column) * 4;
-          const direction = -0.49 * x + 0.56 * y;
+          const direction = lightX * x + lightY * y;
           const skyLight = Math.max(0, direction);
           const hazeR = skyR + litSkyR * skyLight;
           const hazeG = skyG + litSkyG * skyLight;
@@ -510,52 +500,65 @@ function createSoftwareRenderer(canvas, output) {
             pixels[i] = hazeR;
             pixels[i + 1] = hazeG;
             pixels[i + 2] = hazeB;
-            pixels[i + 3] = 255 * .30 * intensity;
+            pixels[i + 3] = 255 * .37 * intensity;
             continue;
           }
 
           const z = Math.sqrt(1 - distance);
-          let gray = 0;
-          let land = 0;
+          let base = 0;
+          let detailWeight = 0;
+          let detail = 0;
           if (terrain || detailZoom > 0) {
             const wx = east[0] * x + north[0] * y + center[0] * z;
             const wy = north[1] * y + center[1] * z;
             const wz = east[2] * x + north[2] * y + center[2] * z;
             const u = 0.5 + Math.atan2(wz, wx) / (2 * Math.PI);
             const v = 0.5 - Math.asin(Math.max(-1, Math.min(1, wy))) / Math.PI;
-            if (terrain) {
-              const sample = sampleTexture(terrain, u, v, true);
-              gray = sample >>> 8;
-              land = sample & 255;
-            }
+            if (terrain) base = sampleTexture(terrain, u, v, true, terrainEnabled);
             if (detailZoom > 0) {
               const lon = (u - 0.5) * 360;
               const lat = (0.5 - v) * 180;
               const edge = Math.min(lon - west, eastEdge - lon, lat - south, northEdge - lat);
-              const blend = detailZoom * smoothstep(edge / DETAIL_BLEND_DEGREES);
-              if (blend > 0) {
+              detailWeight = detailZoom * smoothstep(edge / DETAIL_BLEND_DEGREES);
+              if (detailWeight > 0) {
                 const uLocal = (lon - west) / (eastEdge - west);
                 const vLocal = (northEdge - lat) / (northEdge - south);
-                const local = sampleTexture(regionalTerrain, uLocal, vLocal, false);
-                gray += blend * ((local >>> 8) - gray);
-                land += blend * ((local & 255) - land);
+                detail = sampleTexture(regionalTerrain, uLocal, vLocal, false, terrainEnabled);
               }
             }
           }
 
-          const illumination = Math.max(0, direction + 0.67 * z);
-          const light = 0.79 + 0.25 * illumination;
-          const facingLight = illumination * illumination;
-          const glint = facingLight * facingLight;
-          const shade = terrainEnabled && land > 0 ? gray / land : 206 / 255;
-          const stone = Math.max(0, Math.min(1, 0.50 + (shade - 0.78) * 2.55));
-          const rim = 0.40 * (1 - z) ** 3.1;
-          land /= 255;
-          const sea = 1 - land;
-          pixels[i] = (1 - rim) * light * (sea * (oceanR + deepR * z + glintR * glint) + land * (landR + litLandR * stone)) + rim * hazeR;
-          pixels[i + 1] = (1 - rim) * light * (sea * (oceanG + deepG * z + glintG * glint) + land * (landG + litLandG * stone)) + rim * hazeG;
-          pixels[i + 2] = (1 - rim) * light * (sea * (oceanB + deepB * z + glintB * glint) + land * (landB + litLandB * stone)) + rim * hazeB;
-          pixels[i + 3] = 255 * (1 - .70 * smoothstep((Math.sqrt(distance) - 1 + limbWidth) / limbWidth));
+          let red = oceanR;
+          let green = oceanG;
+          let blue = oceanB;
+          if (terrainEnabled) {
+            if (base & 255) {
+              const unpremultiply = 255 / (base & 255);
+              red = (base >>> 24) * unpremultiply;
+              green = ((base >>> 16) & 255) * unpremultiply;
+              blue = ((base >>> 8) & 255) * unpremultiply;
+            }
+            if (detailWeight > 0) {
+              const unpremultiply = 255 / (detail & 255);
+              red += ((detail >>> 24) * unpremultiply - red) * detailWeight;
+              green += (((detail >>> 16) & 255) * unpremultiply - green) * detailWeight;
+              blue += (((detail >>> 8) & 255) * unpremultiply - blue) * detailWeight;
+            }
+          } else {
+            let land = terrainCoverage(base);
+            if (detailWeight > 0) land += (terrainCoverage(detail) - land) * detailWeight;
+            red += (landR - red) * land;
+            green += (landG - green) * land;
+            blue += (landB - blue) * land;
+          }
+          const illumination = Math.max(0, direction + lightZ * z);
+          const rim = 0.34 * (1 - z) ** 3.4;
+          const surfaceLight = (1 - rim) * (0.71 + 0.33 * illumination);
+          pixels[i] = surfaceLight * red + rim * hazeR;
+          pixels[i + 1] = surfaceLight * green + rim * hazeG;
+          pixels[i + 2] = surfaceLight * blue + rim * hazeB;
+          pixels[i + 3] = distance < opaqueDisk
+            ? 255 : 255 * (1 - .70 * smoothstep((Math.sqrt(distance) - 1 + limbWidth) / limbWidth));
         }
       }
 

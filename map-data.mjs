@@ -1,6 +1,21 @@
 // Higher-priority labels take precedence at a shared screen position. Regional
 // anchors are representative points. Optional offsets position text in screen pixels.
 export const mapLabels = [
+  // Names follow Natural Earth's marine and physical label catalogue. Positions
+  // are representative anchors chosen for this atlas's rotating hemisphere.
+  { name: 'North Atlantic Ocean', shortName: 'N. Atlantic', kind: 'ocean', coords: [-40, 38], alternates: [[-24, 35], [-25, 55]], priority: 91, maxScale: .52 },
+  { name: 'South Atlantic Ocean', shortName: 'S. Atlantic', kind: 'ocean', coords: [-17, -27], priority: 91, maxScale: .52 },
+  { name: 'North Pacific Ocean', shortName: 'N. Pacific', kind: 'ocean', coords: [-151, 43], alternates: [[157, 33]], priority: 91, maxScale: .52 },
+  { name: 'South Pacific Ocean', shortName: 'S. Pacific', kind: 'ocean', coords: [-129, -25], alternates: [[-174, -32]], priority: 91, maxScale: .52 },
+  { name: 'Indian Ocean', kind: 'ocean', coords: [75, -15], alternates: [[62, -24]], priority: 91, maxScale: .52 },
+  { name: 'Arctic Ocean', shortName: 'Arctic', kind: 'ocean', coords: [48, 79], alternates: [[128, 77], [-135, 78]], priority: 88, maxScale: .43 },
+  { name: 'Southern Ocean', kind: 'ocean', coords: [48, -64], alternates: [[131, -65], [-135, -64], [-20, -65]], priority: 88, maxScale: .43 },
+  { name: 'Caspian Sea', kind: 'sea', coords: [50.46, 41.96], priority: 79, minScale: .42 },
+  { name: 'Red Sea', kind: 'sea', coords: [38.20, 20.40], priority: 71, minScale: .50 },
+  { name: 'Arabian Sea', kind: 'sea', coords: [66.87, 15.29], priority: 70, minScale: .32, maxScale: .90 },
+  { name: 'Bay of Bengal', kind: 'sea', coords: [88.75, 14.00], priority: 70, minScale: .32, maxScale: .90 },
+  { name: 'Caribbean Sea', kind: 'sea', coords: [-77.25, 15.00], priority: 70, minScale: .26, maxScale: .90 },
+  { name: 'Coral Sea', kind: 'sea', coords: [155.40, -17.88], priority: 70, minScale: .24, maxScale: .90 },
   { name: 'Black Sea', kind: 'sea', coords: [36.35, 43.05], priority: 100, minScale: .34 },
   { name: 'Mediterranean Sea', kind: 'sea', coords: [30.8, 33.95], priority: 95, minScale: .34 },
   { name: 'Aegean Sea', kind: 'sea', coords: [26.25, 37.31], priority: 87, minScale: .48 },
@@ -17,6 +32,10 @@ export const mapLabels = [
   { name: 'Colchis', kind: 'land', coords: [42.63, 42.18], priority: 61, minScale: .84 },
   { name: 'Paphlagonia', kind: 'land', coords: [33.53, 41.05], priority: 59, minScale: .86 },
   { name: 'Mysia', kind: 'land', coords: [27.73, 39.61], priority: 57, minScale: .95 },
+  { name: 'Caucasus Mountains', kind: 'terrain', coords: [43.97, 42.78], priority: 78, minScale: .87 },
+  { name: 'Taurus Mountains', kind: 'terrain', coords: [33.13, 36.93], priority: 76, minScale: .89 },
+  { name: 'Zagros Mountains', kind: 'terrain', coords: [46.84, 34.78], priority: 77, minScale: .88 },
+  { name: 'Pontic Mountains', kind: 'terrain', coords: [38.87, 40.31], priority: 71, minScale: 1.16 },
   { name: 'Euphrates', kind: 'river', coords: [41.5274, 34.4239], priority: 75, minScale: .74, offset: [-5, 12] },
   { name: 'Tigris', kind: 'river', coords: [43.7698, 34.5297], priority: 75, minScale: .74, offset: [6, -7] },
   { name: 'Sea of Marmara', kind: 'sea', coords: [28.06, 40.72], priority: 49, minScale: 1.18 },
@@ -172,7 +191,7 @@ export const routeLandmarks = [
 
 // Eastern Erzurum / Polut Dagi corridor compared in Brennan & Tuplin (2023).
 export const alternativeBook4Corridor = {
-  name: 'Eastern Polut corridor (alt.)',
+  name: 'Polut Dağı alternative',
   points: [
     [41.64, 39.18],
     [41.27, 39.91],

@@ -1,7 +1,67 @@
-// Key figures from Xenophon's Anabasis with verified museum portraits and coinage.
+import { scenes } from './scenes.mjs';
+
+// People in Xenophon’s Anabasis and the objects used to illustrate their stories.
 const chapter = (book, ch) => `https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_${book}/Chapter_${ch}`;
 const ccZero = 'https://creativecommons.org/publicdomain/zero/1.0/';
 const publicDomain = 'https://creativecommons.org/publicdomain/mark/1.0/';
+
+const sceneObject = (id) => {
+  const { file, caption, source, ...object } = scenes[id];
+  return { ...object, image: file, imageNote: caption, imageSource: source };
+};
+
+const museumObjects = {
+  atticCup: {
+    image: 'figures/attic-kylix-cma.webp',
+    alt: 'A shallow black cup with two handles and red painted figures.',
+    imageKind: 'Attic drinking cup',
+    objectDate: 'c. 480 BCE',
+    imageNote: 'An Athenian drinking cup decorated with figures from the stories of Dionysus.',
+    credit: 'Cleveland Museum of Art, 1915.718',
+    imageSource: 'https://www.clevelandart.org/art/1915.718',
+  },
+  bronzeHelmet: {
+    image: 'figures/corinthian-helmet-cma.webp',
+    alt: 'A bronze helmet with green patina, almond-shaped eyeholes and sculpted cheek guards.',
+    imageKind: 'Bronze Corinthian helmet',
+    objectDate: 'c. 625–550 BCE',
+    imageNote: 'An early example of the helmet type associated with Greek heavy infantry.',
+    credit: 'Cleveland Museum of Art, 2024.63',
+    imageSource: 'https://www.clevelandart.org/art/2024.63',
+  },
+  courtGold: {
+    image: 'figures/achaemenid-gold-vessel-met.webp',
+    alt: 'A golden fluted vessel ending in the body of a winged lion.',
+    imageKind: 'Achaemenid gold vessel',
+    objectDate: 'c. 5th century BCE',
+    imageNote: 'The Met associates ceremonial vessels of this quality with the Achaemenid royal household.',
+    credit: 'The Metropolitan Museum of Art, 54.3.3',
+    imageSource: 'https://www.metmuseum.org/art/collection/search/324291',
+  },
+  ramRhyton: {
+    image: 'figures/achaemenid-ram-rhyton-met.webp',
+    alt: 'A tall, curved silver drinking vessel with a sculpted animal and curved horns at its base.',
+    imageKind: 'Achaemenid silver rhyton',
+    objectDate: 'c. 5th century BCE',
+    imageNote: 'Animal-shaped vessels such as this marked elite status at Persian banquets.',
+    credit: 'The Metropolitan Museum of Art, 1989.281.30a, b',
+    imageSource: 'https://www.metmuseum.org/art/collection/search/327419',
+  },
+  royalBowl: {
+    image: 'figures/royal-inscribed-bowl-met.webp',
+    alt: 'A silver bowl with deep rounded lobes across its underside.',
+    imageKind: 'Royal inscribed silver bowl',
+    objectDate: 'c. 465–424 BCE',
+    imageNote: 'The inscription names Artaxerxes I, the grandfather of Artaxerxes II. The bowl shows his dynasty’s use of inscribed tableware.',
+    credit: 'The Metropolitan Museum of Art, 47.100.84',
+    imageSource: 'https://www.metmuseum.org/art/collection/search/324026',
+  },
+};
+
+for (const object of Object.values(museumObjects)) {
+  object.licenseUrl = ccZero;
+  object.licenseName = 'CC0';
+}
 
 export const figures = {
   cyrus: {
@@ -28,8 +88,8 @@ export const figures = {
     name: 'Artaxerxes II',
     shortName: 'Artaxerxes II',
     origin: 'Persia',
-    role: 'Great King (r. 404–358 BCE)',
-    bio: 'Took the Achaemenid throne in 404 BCE and ruled for forty-six years. Warned early by Tissaphernes, he met Cyrus north of Babylon, survived a chest wound treated by his Greek physician Ctesias, and kept the empire intact.',
+    role: 'Achaemenid Great King',
+    bio: 'Succeeded Darius II in 404 BCE. Warned by Tissaphernes, he met Cyrus near Babylon and survived a wound treated by his Greek physician Ctesias. He remained king until 359 or 358 BCE.',
     source: chapter(1, 8),
     cite: 'Anabasis 1.8.24–27',
     image: 'figures/artaxerxes.webp',
@@ -48,7 +108,7 @@ export const figures = {
     shortName: 'Xenophon',
     origin: 'Athens',
     role: 'Observer, elected general, author',
-    bio: 'Came to Sardis as Proxenus’s guest with no rank. After the generals were seized at the Great Zab, he dreamed of lightning striking his father’s house, roused the officers at midnight, and commanded the rearguard all the way to the Black Sea.',
+    bio: 'Joined Cyrus as Proxenus’s guest. After the generals were seized near the Great Zab, Xenophon says a dream prompted him to rouse the officers. He was elected to replace Proxenus and often led the rear of the column.',
     source: chapter(3, 1),
     cite: 'Anabasis 3.1.11–47',
     image: 'figures/xenophon.webp',
@@ -75,7 +135,7 @@ export const figures = {
     alt: 'Silver coin portrait of the bearded Persian satrap Tissaphernes in profile.',
     imageKind: 'Contemporary silver coin portrait',
     objectDate: 'c. 400–395 BCE',
-    imageNote: 'Contemporary portrait struck in western Anatolia under Tissaphernes.',
+    imageNote: 'This coin portrait is identified as Tissaphernes. It was struck in western Anatolia.',
     credit: 'Classical Numismatic Group, Wikimedia Commons',
     imageSource: 'https://commons.wikimedia.org/wiki/File:Tissaphernes_portrait.jpg',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
@@ -146,7 +206,7 @@ export const figures = {
     shortName: 'Cheirisophus',
     origin: 'Sparta',
     role: 'Spartan commander of the vanguard',
-    bio: 'Sent by Sparta with seven hundred hoplites to join Cyrus in Cilicia. He led the front of the column through Carduchia and the Armenian snows while Xenophon guarded the rear, sailed from Trapezus to seek ships, and died of fever before Calpe.',
+    bio: 'Sent by Sparta with seven hundred hoplites to join Cyrus in Cilicia. He led the front of the column through Carduchia and the Armenian snows while Xenophon guarded the rear, left Trapezus to seek ships and died at Calpe after an illness.',
     source: chapter(6, 4),
     cite: 'Anabasis 1.4.3, 4.1.6, 6.4.11',
     image: 'figures/cheirisophus.webp',
@@ -186,7 +246,7 @@ export const figures = {
     shortName: 'Anaxibius',
     origin: 'Sparta',
     role: 'Spartan admiral on the Bosporus',
-    bio: 'Promised full pay to lure the army across the strait to Byzantium, then marched them outside the gates and bolted the doors. When the furious soldiers forced their way back in, only Xenophon kept them from sacking the city.',
+    bio: 'Promised pay if the soldiers crossed the strait to Byzantium, then ordered them out of the city. When the troops forced their way back in, Xenophon claims he persuaded them to leave peacefully.',
     source: chapter(7, 1),
     cite: 'Anabasis 7.1.2–39',
     image: 'ancient-coast-lenormant-relief.webp',
@@ -220,6 +280,33 @@ export const figures = {
     surface: 'paper',
     contain: true,
   },
+  epyaxa: {
+    ...sceneObject('tarsus'),
+    name: 'Epyaxa',
+    origin: 'Cilicia',
+    role: 'Cilician queen',
+    bio: 'Epyaxa met Cyrus before he crossed into Cilicia. When he arrived in Tarsus, she persuaded her husband Syennesis to accept assurances and meet the prince.',
+    source: chapter(1, 2),
+    cite: 'Anabasis 1.2.12–14, 1.2.23–27',
+  },
+  ariaeus: {
+    ...museumObjects.ramRhyton,
+    name: 'Ariaeus',
+    origin: 'Achaemenid Empire',
+    role: 'Commander in Cyrus’s army',
+    bio: 'Ariaeus led Cyrus’s left at Cunaxa. After the prince fell, he withdrew and offered the Greeks a way home if they joined him. The two forces swore to travel together.',
+    source: chapter(2, 2),
+    cite: 'Anabasis 2.2.1–12',
+  },
+  hellas: {
+    ...museumObjects.atticCup,
+    name: 'Hellas',
+    origin: 'Pergamum',
+    role: 'Host and intermediary',
+    bio: 'Hellas received Xenophon in her household at Pergamum. She told him about the Persian landholder Asidates, then sent two local contacts to guide the soldiers.',
+    source: chapter(7, 8),
+    cite: 'Anabasis 7.8.7–10',
+  },
   thibron: {
     name: 'Thibron',
     shortName: 'Thibron',
@@ -243,10 +330,10 @@ export const figures = {
 
 export const stopFigures = {
   sardis: ['cyrus', 'tissaphernes', 'proxenus', 'xenophon'],
-  tarsus: ['cyrus', 'clearchus'],
+  tarsus: ['cyrus', 'epyaxa', 'clearchus', 'menon'],
   thapsacus: ['cyrus', 'menon', 'cheirisophus'],
-  cunaxa: ['cyrus', 'artaxerxes', 'clearchus', 'tissaphernes'],
-  'great-zab': ['tissaphernes', 'clearchus', 'proxenus', 'xenophon'],
+  cunaxa: ['cyrus', 'artaxerxes', 'clearchus', 'tissaphernes', 'ariaeus'],
+  'great-zab': ['tissaphernes', 'clearchus', 'proxenus', 'xenophon', 'ariaeus', 'menon'],
   mespila: ['tissaphernes', 'xenophon', 'cheirisophus'],
   'carduchian-mountains': ['xenophon', 'cheirisophus'],
   'armenian-highlands': ['xenophon', 'cheirisophus'],
@@ -256,5 +343,149 @@ export const stopFigures = {
   calpe: ['xenophon', 'cheirisophus'],
   byzantium: ['anaxibius', 'pharnabazus', 'xenophon'],
   salmydessus: ['seuthes', 'xenophon'],
-  pergamum: ['thibron', 'xenophon', 'tissaphernes', 'pharnabazus'],
+  pergamum: ['hellas', 'thibron', 'xenophon', 'tissaphernes', 'pharnabazus'],
+};
+
+const passage = (book, ch, description) => ({ url: chapter(book, ch), description });
+const iranica = (slug, description) => ({
+  url: 'https://www.iranicaonline.org/articles/' + slug + '/',
+  description,
+});
+
+export const figureProfiles = {
+  cyrus: {
+    heading: 'Power on the Aegean coast',
+    context: 'Before challenging his brother, Cyrus governed western lands for their father, Darius II. He supplied money to the Spartan commander Lysander during the closing years of the Peloponnesian War. The relationship helps explain why Spartan officers and ships were available when he launched his own campaign. Xenophon’s admiring account of Cyrus reflects the loyalty he inspired among the people he paid and promoted.',
+    reading: [
+      passage(1, 1, 'Gathering the army · Anabasis 1.1'),
+      iranica('cyrus-vi-younger', 'Cyrus and Sparta · Encyclopaedia Iranica'),
+    ],
+    objects: [museumObjects.courtGold, sceneObject('sardis')],
+  },
+  artaxerxes: {
+    heading: 'The war from the royal court',
+    context: 'For Artaxerxes, the campaign was a challenge to his succession. The court version credited him with killing Cyrus, while other ancient accounts gave the fatal blow to a Carian soldier. The surviving sources were written from different positions, including that of a Greek soldier serving Cyrus and that of a physician attached to the king.',
+    reading: [
+      passage(1, 8, 'The collision at Cunaxa · Anabasis 1.8'),
+      iranica('artaxerxes-ii-achaemenid-king', 'The rival accounts · Encyclopaedia Iranica'),
+    ],
+    objects: [museumObjects.royalBowl, sceneObject('thapsacus')],
+  },
+  xenophon: {
+    imageType: 'Ancient portrait copy',
+    heading: 'A commander tells his own story',
+    context: 'The expedition put an Athenian without an official commission in command of men who had lost their officers. In the Anabasis, Xenophon presents his speeches and decisions in the third person. He records disagreements and setbacks, yet we see those disputes through the account written by one of the commanders.',
+    reading: [
+      passage(3, 1, 'The election of new generals · Anabasis 3.1'),
+      iranica('xenophon', 'Life and writings · Encyclopaedia Iranica'),
+      {
+        description: 'Xenophon as character and narrator · Journal of Hellenic Studies',
+        url: 'https://www.cambridge.org/core/journals/journal-of-hellenic-studies/article/abs/xenophons-anabasis-from-character-to-narrator/9E3A150DB09AE818BA07C22F4855A37B',
+      },
+    ],
+    objects: [museumObjects.atticCup, sceneObject('carduchian-mountains')],
+  },
+  tissaphernes: {
+    imageType: 'Attributed coin portrait',
+    heading: 'A satrap with a rival',
+    context: 'Tissaphernes had held authority in western Anatolia before Cyrus gained a senior command there. After Cunaxa, he negotiated with the marchers under the king’s authority. The precarious truce depended on safe passage for the Greeks and control of the roads and markets for the Persians. The seizure of the generals brought that arrangement to an end.',
+    reading: [
+      passage(2, 5, 'The failed truce · Anabasis 2.5'),
+      iranica('cirafarnah-elamite', 'Tissaphernes’s offices · Encyclopaedia Iranica'),
+    ],
+    objects: [sceneObject('thapsacus'), sceneObject('tarsus')],
+  },
+  clearchus: {
+    heading: 'Discipline and allegiance',
+    context: 'Clearchus had commanded in the region around Byzantium before falling out with Spartan authorities. Cyrus’s money gave him a means to recruit soldiers while in exile. At Cunaxa the two men disagreed over the Greek wing’s position. Xenophon pairs his account of the Spartan’s harsh discipline with an argument about why the soldiers trusted him in danger.',
+    reading: [
+      passage(1, 8, 'The debate before Cunaxa · Anabasis 1.8'),
+      iranica('clearchus-of-sparta-b', 'A Spartan in exile · Encyclopaedia Iranica'),
+    ],
+    objects: [museumObjects.bronzeHelmet, sceneObject('cunaxa')],
+  },
+  proxenus: {
+    heading: 'A friendship behind the expedition',
+    context: 'Proxenus’s letter set Xenophon’s journey in motion. He wrote that knowing Cyrus would be worth more than remaining at home. Xenophon later portrayed his friend as ambitious and careful to keep his word, though less able to control his men than stricter officers. The description comes from the man Proxenus brought into the army.',
+    reading: [
+      passage(3, 1, 'The invitation · Anabasis 3.1'),
+      passage(2, 6, 'Xenophon remembers Proxenus · Anabasis 2.6'),
+    ],
+    objects: [museumObjects.atticCup],
+  },
+  menon: {
+    heading: 'An officer makes his own bargain',
+    context: 'Menon urged his contingent to cross the Euphrates ahead of the others. He argued that Cyrus would remember who went first, and that the men could claim they had only obeyed his order if the army refused to follow. Xenophon’s later portrait of Menon is openly hostile, giving him motives that the historian could have had limited means to verify.',
+    reading: [
+      passage(1, 4, 'The Euphrates crossing · Anabasis 1.4'),
+      passage(2, 6, 'Xenophon’s judgment of Menon · Anabasis 2.6'),
+    ],
+    objects: [sceneObject('tarsus'), museumObjects.bronzeHelmet],
+  },
+  cheirisophus: {
+    heading: 'A Spartan at the head of the column',
+    context: 'Cheirisophus arrived with troops the Spartans sent to Cyrus. During the retreat he took the lead while Xenophon often managed the rear. The army later elected him as sole commander at Sinope in the hope of settling divisions. The arrangement lasted briefly as the contingents split again on the coast.',
+    reading: [
+      passage(4, 1, 'The division of command · Anabasis 4.1'),
+      passage(6, 1, 'The election at Sinope · Anabasis 6.1'),
+      passage(6, 4, 'Calpe and his death · Anabasis 6.4'),
+    ],
+    objects: [sceneObject('cotyora'), museumObjects.bronzeHelmet],
+  },
+  pharnabazus: {
+    imageType: 'Attributed coin portrait',
+    heading: 'Keeping the army out of Phrygia',
+    context: 'The returning mercenaries were short of pay and a threat to the villages they passed. Pharnabazus could act through Spartan officials as well as through his own forces. The army’s departure across the Bosporus bought time. Its return to Asia under a new Spartan employer exposed his province to raids again.',
+    reading: [
+      passage(7, 1, 'The crossing to Byzantium · Anabasis 7.1'),
+      passage(7, 8, 'The Spartan campaign · Anabasis 7.8'),
+    ],
+    objects: [sceneObject('byzantium'), sceneObject('pergamum')],
+  },
+  anaxibius: {
+    heading: 'Pay promised at the strait',
+    context: 'Anaxibius promised wages to secure the crossing. Once most of the soldiers were outside Byzantium, Eteonicus barred the gates. Xenophon’s account records the fear inside the city as the soldiers forced their way back in, as well as the anger of men who had received neither wages nor supplies.',
+    reading: [passage(7, 1, 'The dispute over pay · Anabasis 7.1')],
+    objects: [sceneObject('byzantium')],
+  },
+  seuthes: {
+    heading: 'A prince recovers his foothold',
+    context: 'Seuthes told Xenophon that he had lost access to his father’s territory and had grown up under the protection of Medocus. He offered wages in exchange for the force he needed to regain it. When pay fell into arrears, Xenophon had to answer both to the soldiers and to the ruler whose support he had sought.',
+    reading: [
+      passage(7, 2, 'The agreement in Thrace · Anabasis 7.2'),
+      passage(7, 7, 'The dispute over wages · Anabasis 7.7'),
+    ],
+    objects: [sceneObject('salmydessus')],
+  },
+  thibron: {
+    heading: 'A new war for the survivors',
+    context: 'Sparta sent Thibron to aid the Greek cities of western Anatolia against the Persian satraps. The veterans of Cyrus’s expedition gave him a trained force already in the region. For the men who joined him at Pergamum, the retreat ended in an enlistment rather than a homecoming.',
+    reading: [
+      passage(7, 6, 'Why Sparta sent Thibron · Anabasis 7.6'),
+      passage(7, 8, 'The handover at Pergamum · Anabasis 7.8'),
+    ],
+    objects: [sceneObject('pergamum')],
+  },
+  epyaxa: {
+    heading: 'The queen negotiates',
+    context: 'Xenophon reports a gift of money to Cyrus from the queen, while treating the claim that they were lovers as rumor. His narrative documents her movements and her role in bringing Syennesis to the negotiating table. The surviving account gives us no direct statement of what she hoped to gain for Cilicia.',
+    reading: [passage(1, 2, 'Epyaxa at Tyriaeum and Tarsus · Anabasis 1.2')],
+    objects: [museumObjects.courtGold],
+  },
+  ariaeus: {
+    heading: 'Changing sides after Cunaxa',
+    context: 'The Greeks offered to help Ariaeus take the throne, but he said powerful Persians would not accept him. He later reached terms with the royal side. Xenophon places him with the party that returned from Tissaphernes’s camp to tell the Greeks that Clearchus had been killed.',
+    reading: [
+      passage(2, 2, 'The offer of the throne · Anabasis 2.2'),
+      passage(2, 5, 'The seizure of the generals · Anabasis 2.5'),
+      iranica('ariaeus-military-commander-in-the-army-of-cyrus-the-younger', 'The Persian commander · Encyclopaedia Iranica'),
+    ],
+    objects: [sceneObject('cunaxa')],
+  },
+  hellas: {
+    heading: 'Local knowledge and the last raid',
+    context: 'Xenophon names Hellas as the wife of Gongylus of Eretria and the mother of two sons. Her knowledge of the plain and her ability to recruit guides helped the soldiers find a wealthy target. The episode follows the raiders. Asidates’s family appears in it as people they intended to capture.',
+    reading: [passage(7, 8, 'The household at Pergamum · Anabasis 7.8')],
+    objects: [sceneObject('pergamum')],
+  },
 };

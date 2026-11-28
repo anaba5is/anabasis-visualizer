@@ -1,12 +1,9 @@
-import { politicalRegions, administrations } from './historical-data.mjs';
-import { createProjector } from './globe.mjs';
-import { labelBox, labelFits } from './label-geometry.mjs';
+import { politicalRegions, administrations } from './historical-data.mjs?v=scholarly';
+import { createProjector } from './globe.mjs?v=field-atlas-2';
+import { boxesOverlap, markerBounds } from './label-geometry.mjs?v=scholarly';
+import { areaLabelOffsets, pointLabelOffsets, routeLabelScale } from './map-labels.mjs?v=scholarly';
 
 const NS = 'http://www.w3.org/2000/svg';
-const SCREEN_MARGIN = 8;
-const LABEL_ASCENT = 15;
-const LABEL_DESCENT = 5;
-const LABEL_OFFSETS = [0, -22, 22, -42, 42];
 
 function element(name, className, text) {
   const node = document.createElementNS(NS, name);
@@ -103,52 +100,6 @@ function limit(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
-function textWidth(node) {
-  // Keep room for the halo when arranging labels beside one another.
-  return Math.ceil(node.getComputedTextLength?.() || node.textContent.length * 7.5) + 8;
-}
-
-function labelAt(x, y, width, anchor) {
-  return labelBox(x, y, { width, above: LABEL_ASCENT, below: LABEL_DESCENT }, anchor);
-}
-
-function labelBounds(view) {
-  return {
-    left: Math.max(SCREEN_MARGIN, view.labelBounds?.left ?? 0),
-    right: Math.min(view.width - SCREEN_MARGIN, view.labelBounds?.right ?? view.width),
-    top: Math.max(SCREEN_MARGIN, view.labelBounds?.top ?? 0),
-    bottom: Math.min(view.height - SCREEN_MARGIN, view.labelBounds?.bottom ?? view.height),
-  };
-}
-
-function centeredLabel(point, width, bounds, offset = 0, maxShift = 52) {
-  if (bounds.right - bounds.left < width || bounds.bottom - bounds.top < LABEL_ASCENT + LABEL_DESCENT) return null;
-  const x = limit(point.x, bounds.left + width / 2, bounds.right - width / 2);
-  const y = limit(point.y + offset, bounds.top + LABEL_ASCENT, bounds.bottom - LABEL_DESCENT);
-  if (Math.abs(x - point.x) > maxShift || Math.abs(y - point.y - offset) > maxShift) return null;
-  return labelAt(x, y, width);
-}
-
-function labelBesideMarker(point, width, bounds, occupied) {
-  const y = limit(point.y + 3, bounds.top + LABEL_ASCENT, bounds.bottom - LABEL_DESCENT);
-  if (Math.abs(point.y + 3 - y) > 18) return null;
-  const right = labelAt(point.x + 8, y, width, 'start');
-  if (labelFits(right, bounds, occupied)) return right;
-  const left = labelAt(point.x - 8, y, width, 'end');
-  if (labelFits(left, bounds, occupied)) return left;
-  const above = centeredLabel(point, width, bounds, -9, 24);
-  if (labelFits(above, bounds, occupied)) return above;
-  return centeredLabel(point, width, bounds, LABEL_ASCENT + 7, 24);
-}
-
-function showLabel(node, label, origin = { x: 0, y: 0 }) {
-  node.setAttribute('visibility', label ? 'visible' : 'hidden');
-  if (!label) return;
-  node.style.setProperty('text-anchor', label.anchor);
-  node.setAttribute('x', round(label.x - origin.x));
-  node.setAttribute('y', round(label.y - origin.y));
-}
-
 function getCoverage(coords, rings) {
   const locate = createProjector({ lon: coords[0], lat: coords[1], x: 0, y: 0, radius: 1 });
   let minimumDepth = 1;
@@ -170,10 +121,10 @@ function possiblyVisible(shape, view) {
     && center.y + reach >= 0 && center.y - reach <= view.height;
 }
 
-export function addHistoricalLayer(map, { onSelectWorldSite } = {}) {
+export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAdministration, onSelectNeighbor } = {}) {
   const holder = element('g', 'historical-layer');
-  holder.setAttribute('aria-hidden', 'true');
   const territories = element('g', 'political-territories');
+  territories.setAttribute('aria-hidden', 'true');
   const territoryNames = element('g', 'political-names');
   const seats = element('g', 'administrative-seats');
   const neighbors = element('g', 'neighboring-places');
@@ -194,12 +145,6 @@ export function addHistoricalLayer(map, { onSelectWorldSite } = {}) {
     outline.setAttribute('href', `#${boundary.id}`);
     const fill = element('path', 'polity-fill');
     fill.append(element('title', '', `${region.name}: ${region.note ?? ''}`));
-    if (onSelectWorldSite) {
-      fill.addEventListener('click', event => {
-        event.stopPropagation();
-        onSelectWorldSite(region.id);
-      });
-    }
     shape.style.setProperty('--polity-color', region.color);
     shape.style.setProperty('--polity-fill', region.fillColor ?? region.color);
     shape.style.setProperty('--polity-fill-opacity', region.fillOpacity ?? .32);
@@ -208,9 +153,11 @@ export function addHistoricalLayer(map, { onSelectWorldSite } = {}) {
     territories.append(shape);
 
     const label = element('text', 'polity-name', region.shortLabel ?? region.name);
+    label.setAttribute('visibility', 'hidden');
     label.dataset.polity = region.id;
     label.style.setProperty('--polity-fill', region.fillColor ?? region.color);
     territoryNames.append(label);
+    targets.register(label, trigger => onSelectWorldSite(region.id, trigger), { name: region.name });
     const rings = region.rings.map(sampleRing);
     return {
       id: region.id, boundary, fill, label, coords: region.coords, rings,
@@ -223,162 +170,161 @@ export function addHistoricalLayer(map, { onSelectWorldSite } = {}) {
     const { id, kind, coords } = administration;
     const isWorldSite = ['polity', 'site', 'community'].includes(kind);
     const isNeighbor = kind === 'local' || kind === 'context';
+    const isAdministration = !isWorldSite && !isNeighbor;
     const group = element('g', `historical-point ${kind}`);
-    const hasMarker = isWorldSite || kind === 'seat' || kind === 'local';
+    group.setAttribute('display', 'none');
+    const hasMarker = isWorldSite || isAdministration || kind === 'local';
+    const activate = isWorldSite ? trigger => onSelectWorldSite(id, trigger)
+      : isAdministration ? trigger => onSelectAdministration(id, trigger)
+        : trigger => onSelectNeighbor(administration, trigger);
+    let symbol;
+    if (isAdministration) group.dataset.administration = id;
+    if (kind === 'province') {
+      symbol = element('circle', 'administration-region');
+      symbol.setAttribute('r', '3.5');
+    }
     if (kind === 'seat') {
-      const marker = element('rect', 'administration-point');
-      marker.setAttribute('x', '-2.5');
-      marker.setAttribute('y', '-2.5');
-      marker.setAttribute('width', '5');
-      marker.setAttribute('height', '5');
-      marker.setAttribute('transform', 'rotate(45)');
-      group.append(marker);
+      symbol = element('rect', 'administration-point');
+      symbol.setAttribute('x', '-2.5');
+      symbol.setAttribute('y', '-2.5');
+      symbol.setAttribute('width', '5');
+      symbol.setAttribute('height', '5');
+      symbol.setAttribute('transform', 'rotate(45)');
     }
     if (kind === 'local') {
-      const marker = element('circle', 'neighbor-point');
-      marker.setAttribute('r', '2.6');
-      group.append(marker);
+      symbol = element('circle', 'neighbor-point');
+      symbol.setAttribute('r', '2.6');
     }
     if (isWorldSite) {
-      const hit = element('circle', 'world-site-hit');
-      hit.setAttribute('r', '10');
-      const marker = element(kind === 'polity' ? 'circle' : 'path', 'world-site-point');
-      if (kind === 'polity') marker.setAttribute('r', '3.6');
-      else marker.setAttribute('d', 'M0 -4.2L4.2 0L0 4.2L-4.2 0Z');
-      const tip = element('title', '', `${administration.name}: ${administration.note ?? ''}`);
-      group.append(tip, hit, marker);
-      if (onSelectWorldSite) {
-        const select = event => {
-          event.stopPropagation();
-          onSelectWorldSite(id);
-        };
-        hit.addEventListener('click', select);
-        marker.addEventListener('click', select);
-      }
+      symbol = element(kind === 'polity' ? 'circle' : 'path', 'world-site-point');
+      if (kind === 'polity') symbol.setAttribute('r', '3.6');
+      else symbol.setAttribute('d', 'M0 -4.2L4.2 0L0 4.2L-4.2 0Z');
+    }
+    if (symbol) {
+      group.append(element('title', '', administration.name), symbol);
+      targets.register(symbol, activate, { name: administration.name, pin: true, keyNode: group });
     }
     const name = element('text', 'administration-name', administration.name);
+    name.setAttribute('visibility', 'hidden');
     group.append(name);
+    targets.register(name, activate, { name: administration.name, keyboard: !symbol });
+    if (symbol) name.setAttribute('aria-hidden', 'true');
     const parent = isWorldSite ? worldSites : isNeighbor ? neighbors : seats;
     parent.append(group);
     return {
-      id, stopId: administration.stopId, coords, group, isNeighbor, isWorldSite, hasMarker, label: name,
+      id, stopId: administration.stopId, coords, group, isWorldSite, isAdministration, hasMarker, label: name, shown: false,
       overview: administration.overview ?? kind === 'polity',
       duplicate: isWorldSite ? undefined : genericNames.get(administration.name),
     };
   }
 
   const shapes = politicalRegions.map(makeShape);
-  const anchors = administrations.map(makeAnchor);
+  const anchors = [];
+  const administrativeAnchors = [];
+  for (const entry of administrations) {
+    const anchor = makeAnchor(entry);
+    (anchor.isAdministration ? administrativeAnchors : anchors).push(anchor);
+  }
   holder.append(territories, seats, neighbors, worldSites, territoryNames);
   map.append(holder);
-  let measuredWidth;
   let lastProjection;
 
-  function refreshMetrics() {
-    for (const feature of [...shapes, ...anchors]) feature.width = textWidth(feature.label);
-    measuredWidth = map.clientWidth;
-  }
-
-  function drawHistoricalLayer(view, layers, routePoint, obstacles = [], visibleStopIds = null) {
+  function drawHistoricalLayer(view, layers, visibleStopIds) {
     if (!view.locate) view = { ...view, locate: createProjector(view) };
     const bordersVisible = layers.borders;
     const namesVisible = bordersVisible && layers.places !== false;
-    const seatsVisible = layers.administration && view.scale > .33;
-    const neighborsVisible = layers.neighbors && view.scale > .33;
-    const worldSitesVisible = layers.worldSites !== false;
+    const regional = routeLabelScale(view);
     territories.style.display = bordersVisible ? '' : 'none';
     territoryNames.style.display = namesVisible ? '' : 'none';
-    seats.style.display = seatsVisible ? '' : 'none';
-    neighbors.style.display = neighborsVisible ? '' : 'none';
-    worldSites.style.display = worldSitesVisible ? '' : 'none';
     holder.classList.toggle('is-overview', view.scale < .35);
-    if (view.width !== measuredWidth) refreshMetrics();
+    holder.classList.toggle('is-regional', regional);
 
-    const bounds = labelBounds(view);
-    const occupied = [...obstacles];
-    if (routePoint && onScreen(routePoint, view)) {
-      occupied.push({
-        left: routePoint.x - 48, right: routePoint.x + 48, top: routePoint.y - 28, bottom: routePoint.y + 24,
-      });
-    }
-
+    const markers = [];
+    const labels = [];
     if (bordersVisible) {
-      const projection = [view.lon, view.lat, view.radius, view.x, view.y].join(',');
+      const projection = [view.width, view.height, view.lon, view.lat, view.radius, view.x, view.y].join(',');
+      const bounds = view.labelBounds;
       for (const shape of shapes) {
         if (lastProjection !== projection) {
           shape.paths = possiblyVisible(shape, view) ? shape.rings.map(ring => ringPaths(ring, view)) : [];
           shape.fill.setAttribute('d', shape.paths.map(path => path.fill).join(''));
           shape.boundary.setAttribute('d', shape.paths.map(path => path.outline).join(''));
         }
-        if (namesVisible) {
-          const point = view.locate(shape.coords);
-          const focused = shape.id === view.focusId;
-          const footprint = shape.paths.some(({ left, right }) =>
-            Math.min(right, bounds.right) - Math.max(left, bounds.left) > shape.width * .55,
-          );
-          const labelAllowed = point.visible && point.depth > .16
-            && (focused || ((shape.major || view.scale > .43) && footprint));
-          let label = null;
-          if (labelAllowed) {
-            const maxShift = shape.major ? (view.scale < .35 ? 28 : 54) : 34;
-            for (const offset of LABEL_OFFSETS) {
-              const candidate = centeredLabel(point, shape.width, bounds, offset, maxShift);
-              if (labelFits(candidate, bounds, occupied)) {
-                label = candidate;
-                break;
-              }
-            }
-          }
-          showLabel(shape.label, label);
-          if (label) occupied.push(label);
+        const { label } = shape;
+        const point = view.locate(shape.coords);
+        const focused = shape.id === view.focusId;
+        const footprint = shape.paths.some(({ left, right }) =>
+          Math.min(right, bounds.right) - Math.max(left, bounds.left) > label.textContent.length * 3.3,
+        );
+        if (namesVisible && point.visible && point.depth > .17 && (focused || (footprint && (shape.major || view.scale > .43)))) {
+          labels.push({ node: label, point, offsets: areaLabelOffsets, priority: focused ? 145 : regional ? 64 : 105 });
+        } else {
+          label.setAttribute('visibility', 'hidden');
         }
       }
       lastProjection = projection;
     }
 
-    // Reserve visible marker icons first so neighbor labels never cross an adjacent symbol.
-    const projectedAnchors = anchors.map(anchor => {
-      const layerVisible = anchor.isWorldSite ? worldSitesVisible : anchor.isNeighbor ? neighborsVisible : seatsVisible;
-      const point = layerVisible ? view.locate(anchor.coords) : null;
-      const shown = Boolean(point && onScreen(point, view) && (layers.places !== false || anchor.hasMarker));
-      if (shown && anchor.hasMarker) {
-        occupied.push({ left: point.x - 6, right: point.x + 6, top: point.y - 6, bottom: point.y + 6 });
-      }
-      return { anchor, point, shown };
+    const neighborsVisible = layers.neighbors && view.scale > .33;
+    const worldSitesVisible = layers.worldSites !== false;
+    neighbors.style.display = neighborsVisible ? '' : 'none';
+    worldSites.style.display = worldSitesVisible ? '' : 'none';
+    drawAnchors(anchors, view, layers, visibleStopIds, {
+      markers, labels, layerVisible: anchor => anchor.isWorldSite ? worldSitesVisible : neighborsVisible,
     });
-
-    for (const { anchor, point, shown } of projectedAnchors) {
-      const { id, stopId, group, label, width, isWorldSite, hasMarker, overview, duplicate } = anchor;
-      let placement = null;
-      group.setAttribute('display', shown ? 'inline' : 'none');
-      if (shown) {
-        group.setAttribute('transform', `translate(${round(point.x)} ${round(point.y)})`);
-        const suppressedByStop = Boolean(stopId && visibleStopIds?.has(stopId));
-        const labelVisible = !suppressedByStop && layers.places !== false
-          && (!isWorldSite || overview || view.scale > .25 || id === view.focusId);
-        if (labelVisible) {
-          const candidate = hasMarker
-            ? labelBesideMarker(point, width, bounds, occupied) : centeredLabel(point, width, bounds, 3, 24);
-          if (labelFits(candidate, bounds, occupied)) {
-            placement = candidate;
-            occupied.push(placement);
-          }
-        }
-        showLabel(label, placement, point);
-      }
-      // A visible administrative label takes the place of its general map name.
-      if (duplicate) duplicate.style.display = (placement || (stopId && visibleStopIds?.has(stopId))) ? 'none' : '';
-    }
-    return occupied;
+    return { markers, labels };
   }
 
-  refreshMetrics();
-  drawHistoricalLayer.refreshMetrics = refreshMetrics;
+  function drawAnchors(entries, view, layers, visibleStopIds, {
+    markers, labels, layerVisible, protectedBounds = [],
+  }) {
+    for (const anchor of entries) {
+      const { id, stopId, group, label, isWorldSite, hasMarker, overview, duplicate } = anchor;
+      const focused = id === view.focusId;
+      const duplicateStop = stopId && visibleStopIds?.has(stopId);
+      const point = layerVisible(anchor) && (focused || !duplicateStop) ? view.locate(anchor.coords) : null;
+      const symbol = point && hasMarker ? markerBounds(point, focused ? 10 : 6) : undefined;
+      const blocked = symbol && !focused && protectedBounds.some(box => boxesOverlap(box, symbol));
+      const shown = Boolean(point && onScreen(point, view) && !blocked && (layers.places !== false || hasMarker));
+      if (shown !== anchor.shown) {
+        group.setAttribute('display', shown ? 'inline' : 'none');
+        anchor.shown = shown;
+      }
+      if (!shown) continue;
+
+      group.setAttribute('transform', `translate(${round(point.x)} ${round(point.y)})`);
+      group.classList.toggle('is-focused', focused);
+      if (symbol) markers.push(symbol);
+      const labelVisible = layers.places !== false && !duplicateStop && (focused || point.depth > .18)
+        && (!isWorldSite || overview || view.scale > .39 || focused);
+      if (labelVisible) {
+        labels.push({
+          node: label, point, origin: point, replaces: duplicate,
+          offsets: hasMarker ? pointLabelOffsets : areaLabelOffsets,
+          priority: focused ? 145 : isWorldSite ? (routeLabelScale(view) ? 53 : 75) : 93,
+        });
+      } else {
+        label.setAttribute('visibility', 'hidden');
+      }
+    }
+  }
+
+  drawHistoricalLayer.drawAdministration = (view, layers, visibleStopIds, occupied, labels) => {
+    const visible = layers.administration && view.scale > .52 && !view.worldFocused;
+    seats.style.display = visible ? '' : 'none';
+    if (!visible) return;
+    // Keep the fixed route labels clear when provincial symbols cluster around a stop.
+    const markers = [];
+    drawAnchors(administrativeAnchors, view, layers, visibleStopIds, {
+      markers, labels, layerVisible: () => true, protectedBounds: occupied,
+    });
+    occupied.push(...markers);
+  };
+
   drawHistoricalLayer.addWorld = (regions, sites) => {
     shapes.push(...regions.map(makeShape));
     anchors.push(...sites.map(makeAnchor));
     lastProjection = undefined;
-    refreshMetrics();
   };
   return drawHistoricalLayer;
 }

@@ -36,6 +36,31 @@ test('the projection and label bounds leave room for the desktop reader and cont
   assert.equal(view.y, (top + bottom) / 2);
 });
 
+test('route comparison frames the map between its legend and the reader', () => {
+  const view = fitMapViewport(1024, 768, {
+    headers: [{ bottom: 88 }],
+    panels: [{ left: 590, width: 420, top: 15 }, { left: 14, width: 996, top: 631 }],
+    tools: [],
+    leadingPanel: { right: 316 },
+  });
+  assert.ok(view.labelBounds.left > 316);
+  assert.ok(view.labelBounds.right < 590);
+  assert.ok(view.labelBounds.left < view.x && view.x < view.labelBounds.right);
+});
+
+test('landscape comparison can use the space above the dock as well as beside it', () => {
+  const view = fitMapViewport(568, 320, {
+    headers: [{ bottom: 54 }],
+    panels: [],
+    tools: [],
+    leadingPanel: { right: 205 },
+    bottomPanel: { top: 180 },
+  });
+  assert.ok(view.labelBounds.right - view.labelBounds.left > 300);
+  assert.equal(view.labelBounds.bottom, 172);
+  assert.ok(view.labelBounds.top < view.y && view.y < view.labelBounds.bottom);
+});
+
 test('overlapping overlays still produce a usable map rectangle', () => {
   const view = fitMapViewport(40, 75, {
     headers: [{ bottom: 65 }],

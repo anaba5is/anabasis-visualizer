@@ -49,7 +49,6 @@
 }
 .stop-title,
 .scene-viewer-copy h3 { font-style: normal; }
-#stop-counter,
 .map-scale {
   font-family: system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -60,7 +59,7 @@
   letter-spacing: -.025em;
 }
 .journey-intro h2 {
-  font-size: clamp(3rem, 4.75vw, 6.35rem);
+  font-size: clamp(2.8rem, 4.45vw, 6rem);
   line-height: .98;
   letter-spacing: -.047em;
 }

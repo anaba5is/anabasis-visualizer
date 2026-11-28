@@ -3,34 +3,66 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Explore the route of Xenophon’s Anabasis in an illustrated, source-linked map and timeline.">
-  <meta name="theme-color" content="#142422">
-  <title>Anabasis Visualizer</title>
+  <meta name="description" content="Follow Xenophon’s Anabasis across 15 illustrated stops. Explore the terrain, people, and ancient world of the expedition on an interactive globe.">
+  <meta name="theme-color" content="#172221">
+  <title>Anabasis History Atlas</title>
+  <link rel="canonical" href="https://anaba5is.github.io/anabasis-visualizer/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Anabasis Atlas · The March of the Ten Thousand">
+  <meta property="og:description" content="An interactive globe and source-linked account of Xenophon’s expedition and the Greek retreat, 401–399 BCE.">
+  <meta property="og:url" content="https://anaba5is.github.io/anabasis-visualizer/">
+  <meta property="og:image" content="https://anaba5is.github.io/anabasis-visualizer/docs/screenshots/opening-desktop.jpg">
+  <meta property="og:image:alt" content="The Anabasis Atlas showing its opening title, historical globe, and illustrated journey timeline.">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="900">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/gfs-didot-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="./assets/globe-relief-compact.webp" as="image" fetchpriority="high" media="(max-width: 52rem)">
-  <link rel="preload" href="./assets/globe-relief.webp" as="image" fetchpriority="high" media="(min-width: 52.001rem)">
-  <link rel="stylesheet" href="./styles.css?v=storytelling-v6">
-  <link rel="stylesheet" href="./timeline.css?v=storytelling-v6">
-  <link rel="stylesheet" href="./layout.css?v=storytelling-v8">
-  <link rel="stylesheet" href="./historical-map.css?v=storytelling-v6">
-  <link rel="stylesheet" href="./typography.css?v=storytelling-v6">
-  <script type="module" src="./atlas.mjs?v=storytelling-v7"></script>
+  <link rel="preload" href="./assets/globe-physical-world-compact.webp" as="image" fetchpriority="high" media="(max-width: 52rem)">
+  <link rel="preload" href="./assets/globe-physical-world.webp" as="image" fetchpriority="high" media="(min-width: 52.001rem)">
+  <link rel="stylesheet" href="./styles.css?v=atlas-controls">
+  <link rel="stylesheet" href="./timeline.css?v=scholarly">
+  <link rel="stylesheet" href="./layout.css?v=atlas-controls">
+  <link rel="stylesheet" href="./historical-map.css?v=atlas-controls">
+  <link rel="stylesheet" href="./typography.css?v=atlas-controls">
+  <link rel="stylesheet" href="./people.css?v=scholarly">
+  <script type="module" src="./atlas.mjs?v=atlas-controls"></script>
 </head>
 <body>
-  <a class="skip-link" href="#timeline">Skip to the timeline</a>
+  <a class="skip-link" href="#timeline">Skip to the itinerary</a>
   <header class="masthead frame">
     <div class="masthead-identity">
-      <a class="wordmark" href="./" aria-label="Anabasis Visualizer home">
+      <a class="wordmark" href="./" aria-label="Anabasis Atlas home">
         <img src="./assets/mark.svg" alt="" width="42" height="42">
-        <h1>Anabasis Visualizer</h1>
+        <h1>Anabasis Atlas</h1>
       </a>
       <p class="header-period"><span class="header-period-intro">Xenophon’s expedition · </span>401–399 BCE</p>
     </div>
-    <nav class="site-nav" aria-label="Site">
-      <a href="#sources" aria-controls="sources" aria-expanded="false">Sources</a>
+    <nav class="site-nav" aria-label="Atlas">
+      <button type="button" id="places-toggle" aria-controls="places-panel" aria-expanded="false">Places</button>
+      <button type="button" id="open-people" aria-haspopup="dialog">People</button>
     </nav>
   </header>
+  <aside class="glass-popover places-menu" id="places-panel" aria-labelledby="places-heading" hidden>
+    <h2 id="places-heading">Places</h2>
+    <label class="world-search-label">Find a place
+      <input id="world-search" type="search" placeholder="e.g. Magadha" autocomplete="off" aria-controls="world-index">
+    </label>
+    <label class="world-view-label">Jump to a region
+      <select id="world-view">
+        <option value="">Choose a region</option>
+      </select>
+    </label>
+    <div id="world-index" aria-label="States, places and sites"><p>Loading places…</p></div>
+    <details class="places-reference">
+      <summary>Sources &amp; research</summary>
+      <div class="layer-references">
+        <button type="button" id="open-administration" aria-controls="administration-card" aria-expanded="false">Satrapies and seats</button>
+        <button type="button" id="open-route-debate" aria-controls="route-debate" aria-expanded="false">Book IV route debate</button>
+        <button type="button" id="open-sources" aria-controls="sources" aria-expanded="false">Sources &amp; map notes</button>
+      </div>
+    </details>
+  </aside>
 
   <main id="atlas" class="frame">
     <section class="atlas-section" aria-label="The route of the Ten Thousand, 401 to 399 BCE">
@@ -39,21 +71,27 @@
         <div class="map-panel">
           <div class="map-frame" tabindex="0" role="region" aria-label="Rotatable globe" aria-describedby="globe-instructions">
             <canvas id="globe-canvas" aria-hidden="true"></canvas>
-            <svg id="expedition-map" role="group" aria-label="Interactive map of Xenophon’s expedition" aria-describedby="map-instructions" xmlns="http://www.w3.org/2000/svg"></svg>
             <div class="map-toolbar">
-              <div class="map-mode" role="group" aria-label="Globe views">
-                <button type="button" id="view-route" aria-pressed="false">Route</button>
-                <button type="button" id="view-globe" aria-pressed="true">Globe</button>
-                <button type="button" id="scene-toggle" aria-controls="story-panel" aria-expanded="true">Scene</button>
+              <div class="map-mode" role="group" aria-label="Map view and layers">
+                <button type="button" id="view-route" aria-label="Route overview" aria-pressed="false">Route</button>
+                <button type="button" id="view-globe" aria-label="World globe" aria-pressed="true">Globe</button>
+                <button type="button" id="scene-toggle" aria-controls="story-panel" aria-label="Scene preview" aria-expanded="true">Scene</button>
                 <button type="button" id="layers-toggle" aria-controls="layers-panel" aria-expanded="false">Layers</button>
               </div>
-              <div class="map-controls" role="group" aria-label="Map zoom">
-                <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
-                <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
-                <button type="button" id="zoom-reset" aria-label="Reset route view" title="Reset route view">⌂</button>
-                <button type="button" id="fullscreen-toggle" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>⛶</button>
+              <div class="map-controls" role="group" aria-label="Zoom and fullscreen">
+                <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+                </button>
+                <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+                </button>
+                <button type="button" id="fullscreen-toggle" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+                </button>
               </div>
             </div>
+            <p id="map-help" class="map-help" aria-hidden="true">Drag to rotate · Tap a name for details</p>
+            <svg id="expedition-map" role="group" aria-label="Interactive map of Xenophon’s expedition" aria-describedby="map-instructions" xmlns="http://www.w3.org/2000/svg"></svg>
           </div>
           <figure class="sea-moment" id="sea-moment" aria-hidden="true" hidden>
             <blockquote id="moment-quote">“The sea! The sea!”</blockquote>
@@ -68,60 +106,57 @@
               <span id="borders-era" class="borders-era">Borders: c. 401 BCE</span>
             </div>
           </div>
-          <p class="sr-only" id="globe-instructions">Drag to rotate, or use the arrow keys when the globe is focused.</p>
+          <p class="sr-only" id="globe-instructions">Drag to rotate and pinch to zoom. Tap a name, pin, or mapped feature for details. Use the arrow keys to rotate the focused globe.</p>
         </div>
         <section class="journey-intro" id="journey-intro" aria-labelledby="intro-title">
           <p class="intro-period">Xenophon’s <em>Anabasis</em> <span aria-hidden="true">·</span> 401–399 BCE</p>
-          <h2 id="intro-title">The March of<br>the Ten Thousand</h2>
-          <p class="intro-lead">A Persian prince hired Greek mercenaries to march east. When he fell, they had to find their own way out.</p>
+          <h2 id="intro-title">The March of the Ten Thousand</h2>
+          <p class="intro-lead">An annotated atlas of Cyrus the Younger’s expedition and the Greek retreat, from Sardis to the Black Sea and beyond.</p>
           <div class="intro-actions">
-            <button type="button" id="begin-journey">Begin the journey</button>
-            <button type="button" id="explore-globe">Explore the globe</button>
+            <button type="button" id="begin-journey">Read the expedition</button>
+            <button type="button" id="explore-globe">View the globe</button>
           </div>
         </section>
         <aside class="glass-popover layer-menu" id="layers-panel" aria-labelledby="layers-heading" hidden>
           <h2 id="layers-heading">Map layers</h2>
-          <label class="world-view-label">World view
-            <select id="world-view">
-              <option value="">Rotate to a region</option>
-            </select>
-          </label>
-          <button type="button" class="world-index-button" id="open-world-index">Browse states and sites</button>
           <label><input type="checkbox" data-layer="route" checked> Expedition</label>
           <label><input type="checkbox" data-layer="terrain" checked> Terrain relief</label>
           <label><input type="checkbox" data-layer="borders" checked> Historical borders</label>
           <label><input type="checkbox" data-layer="worldSites" checked> World sites and communities</label>
-          <label><input type="checkbox" data-layer="administration"> Satrapies and seats</label>
+          <label><input type="checkbox" data-layer="administration" checked> Satrapies and seats</label>
           <label><input type="checkbox" data-layer="neighbors"> Nearby peoples and cities</label>
-          <label><input type="checkbox" data-layer="altRoute"> Book IV route debate</label>
           <label><input type="checkbox" data-layer="places" checked> Place names</label>
           <label><input type="checkbox" data-layer="grid" checked> Latitude and longitude</label>
-          <p>Political borders show a fixed, approximate snapshot around 401 BCE. Diamonds mark documented sites and communities. Small circles mark political centers.</p>
-          <ul class="polity-legend" id="polity-legend" aria-label="Expedition territory colors"></ul>
-          <div class="compact-map" aria-label="Route symbols">
-            <span><i class="key-stop" aria-hidden="true"></i> Identified stop</span>
-            <span><i class="key-estimate" aria-hidden="true"></i> Approximate or disputed</span>
-            <span><i class="key-dashed" aria-hidden="true"></i> Uncertain path between stops</span>
-            <span><i class="key-sea" aria-hidden="true"></i> Sea passage / strait crossing</span>
-          </div>
+          <p>Satrapies and nearby communities appear as you zoom in.</p>
+          <details class="layer-legend">
+            <summary>Map key</summary>
+            <div class="compact-map" aria-label="Route symbols">
+              <span><i class="key-stop" aria-hidden="true"></i> Identified stop</span>
+              <span><i class="key-estimate" aria-hidden="true"></i> Approximate or disputed</span>
+              <span><i class="key-dashed" aria-hidden="true"></i> Uncertain path between stops</span>
+              <span><i class="key-sea" aria-hidden="true"></i> Sea passage / strait crossing</span>
+            </div>
+            <p>Open rings mark approximate regions. Tilted squares mark administrative cities. Filled diamonds mark archaeological sites and communities.</p>
+            <ul class="polity-legend" id="polity-legend" aria-label="Expedition territory colors"></ul>
+            <p>Political borders show an approximate snapshot around 401 BCE.</p>
+          </details>
         </aside>
         <section class="timeline-panel" id="timeline" tabindex="-1" aria-labelledby="timeline-heading" data-stations-expanded="false">
           <div class="timeline-header phone-journey">
             <button class="phone-intro" id="phone-begin" type="button">
-              <span>Begin the journey</span>
-              <span>Cyrus’s army seeks a way home.</span>
+              <span>Read the expedition</span>
+              <span>Xenophon · 401–399 BCE</span>
             </button>
             <button class="phone-scene" id="phone-scene" type="button" aria-haspopup="dialog">
               <span class="phone-thumb"><img id="phone-thumb-image" alt="" width="40" height="40" loading="lazy" decoding="async"></span>
-              <span class="phone-scene-title"><span class="phone-stage"></span><span class="phone-place"></span></span>
+              <span class="phone-scene-title"><span class="phone-stage"></span><span class="phone-place"></span><span class="phone-read" aria-hidden="true">Read ›</span></span>
             </button>
             <div class="timeline-title">
-              <h2 id="timeline-heading">Timeline</h2>
-              <span id="stop-counter" aria-hidden="true"></span>
+              <h2 id="timeline-heading">Itinerary</h2>
               <span id="timeline-book" aria-hidden="true"></span>
             </div>
             <div class="story-nav" role="group" aria-label="Step through the timeline">
-              <button type="button" id="play-route" aria-label="Play journey"><span aria-hidden="true">▶</span> <span id="play-label">Play</span></button>
+              <button type="button" id="play-route" aria-label="Play itinerary"><span aria-hidden="true">▶</span> <span id="play-label">Play</span></button>
               <button type="button" class="timeline-step" id="previous-stop" aria-label="Previous stop" title="Previous stop">‹</button>
               <button type="button" class="timeline-step" id="next-stop" aria-label="Next stop" title="Next stop">›</button>
               <button type="button" id="playback-settings-toggle" class="icon-button" aria-controls="playback-settings" aria-expanded="false" aria-label="Playback settings" title="Playback settings">···</button>
@@ -131,7 +166,10 @@
           <div id="stop-timeline"></div>
         </section>
         <aside id="world-focus-card" class="world-focus-card" aria-labelledby="world-focus-title" hidden>
-          <h2 id="world-focus-title"></h2>
+          <div class="landmark-card-head">
+            <h2 id="world-focus-title" tabindex="-1"></h2>
+            <button type="button" id="close-world-detail" aria-label="Close map details">×</button>
+          </div>
           <p></p>
           <div class="world-entry-actions">
             <button type="button" id="world-return">Return to route</button>
@@ -141,11 +179,34 @@
         </aside>
         <aside id="landmark-card" class="landmark-card" aria-labelledby="landmark-card-title" hidden>
           <div class="landmark-card-head">
-            <h2 id="landmark-card-title"></h2>
-            <button type="button" id="landmark-card-close" aria-label="Close landmark">×</button>
+            <h2 id="landmark-card-title" tabindex="-1"></h2>
+            <button type="button" id="landmark-card-close" aria-label="Close feature details">×</button>
           </div>
           <p id="landmark-card-note"></p>
           <a id="landmark-card-link" target="_blank" rel="noopener">Read passage</a>
+        </aside>
+        <aside class="map-inspector route-debate" id="route-debate" aria-labelledby="route-debate-title" hidden>
+          <header>
+            <h2 id="route-debate-title" tabindex="-1">Where was Mount Theches?</h2>
+            <button type="button" id="close-route-debate" aria-label="Close route debate">×</button>
+          </header>
+          <ul aria-label="Routes on the map">
+            <li><i class="debate-route-swatch" aria-hidden="true"></i><strong>Via İskobel</strong> · Atlas route</li>
+            <li><i class="debate-route-swatch" aria-hidden="true"></i><strong>Via Polut Dağı</strong> · Eastern alternative</li>
+          </ul>
+          <p>Xenophon describes a first view of the Black Sea before Trapezus. The approach and marching times are uncertain. Both lines are approximate.</p>
+          <a href="https://doi.org/10.1017/S0066154623000054">Brennan and Tuplin’s location study</a>
+        </aside>
+        <aside class="map-inspector administration-card" id="administration-card" aria-labelledby="administration-title" hidden>
+          <header>
+            <h2 id="administration-title" tabindex="-1">Satrapies and seats</h2>
+            <button type="button" aria-label="Close satrapies and seats">×</button>
+          </header>
+          <label class="administration-directory">
+            <span>Place or region</span>
+            <select></select>
+          </label>
+          <div class="administration-detail"></div>
         </aside>
         <article class="story-panel" id="story-panel" aria-labelledby="stop-title">
           <div id="story-content"></div>
@@ -166,9 +227,11 @@
       <p id="announcement" class="sr-only" role="status"></p>
     </section>
 
-    <details class="source-notes" id="sources">
-      <summary>Sources &amp; map notes</summary>
-      <button type="button" class="atlas-dismiss" id="close-sources" aria-label="Close sources">×</button>
+    <aside class="source-notes" id="sources" aria-labelledby="sources-heading" hidden>
+      <header class="source-panel-header">
+        <h2 id="sources-heading" tabindex="-1">Sources &amp; map notes</h2>
+        <button type="button" class="atlas-dismiss" id="close-sources" aria-label="Close sources">×</button>
+      </header>
       <div class="notes-grid">
         <article>
           <h2>The seven books</h2>
@@ -177,9 +240,11 @@
         </article>
         <article>
           <h2>Reconstructing the route</h2>
-          <p>Lines connect selected places in order. Dashed legs are especially uncertain. Some pins mark regions. Modern geography and relief come from Natural Earth.</p>
+          <p>Lines connect selected places in order. Dashed legs are especially uncertain. Some pins mark regions. The basemap uses an orthographic globe with modern Natural Earth shorelines and NOAA ETOPO elevations and depths. The regional view uses a finer grid.</p>
           <div class="note-links">
-            <a href="https://www.naturalearthdata.com/about/terms-of-use/">Basemap</a>
+            <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth basemap</a>
+            <a href="https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-physical-labels/">Physical names</a>
+            <a href="https://www.ncei.noaa.gov/products/etopo-global-relief-model">NOAA elevation and ocean depth</a>
             <a href="https://doi.org/10.1017/S0066154623000054">Theches study</a>
             <a href="https://www.cambridge.org/core/journals/greece-and-rome/article/abs/did-the-mossynoikoi-whistle-a-consideration-of-the-distance-between-poleis-in-the-black-sea-mountains-given-at-anabasis-5431/D5C9A177FB6C666475EF45EEA16393ED">Chronology</a>
           </div>
@@ -188,11 +253,10 @@
           <h2>The world around 401 BCE</h2>
           <p>Shading covers selected ancient political territories. Symbols locate political centers, archaeological sites and communities where a territorial outline would overstate the evidence. Unshaded areas include inhabited lands.</p>
           <p><a href="https://doi.org/10.1038/s41597-025-04516-9" id="world-data-paper">Cliopatria dataset paper</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
-          <div id="world-index" aria-label="World geography and sources"><p>Loading world geography…</p></div>
         </article>
         <article id="historical-notes">
           <h2>Historical layers</h2>
-          <p>Territory outlines are reconstructions around 401 BCE. Satrapies and administrative seats are shown as points. The underlying terrain is modern.</p>
+          <p>Territory outlines are reconstructions around 401 BCE. Satrapal regions use approximate anchors. Cities mark known or proposed seats. The administrative evidence comes from different dates, and the terrain is modern.</p>
           <div class="note-links" id="historical-links"><a href="https://github.com/anaba5is/anabasis-visualizer/blob/main/historical-sources.md">Territories and places</a></div>
         </article>
         <article>
@@ -205,7 +269,7 @@
           </div>
         </article>
       </div>
-    </details>
+    </aside>
   </main>
   <dialog class="image-viewer scene-viewer" id="image-viewer" aria-labelledby="image-viewer-title">
     <header>
@@ -214,13 +278,13 @@
         <h2 id="image-viewer-title"></h2>
       </div>
       <div class="scene-reader-actions">
-        <button type="button" id="reader-expand" class="reader-expand" aria-pressed="false" hidden>Full view</button>
-        <button type="button" id="reader-copy-link" class="copy-link-btn" title="Copy direct link to this stop">Link</button>
+        <button type="button" id="reader-expand" class="reader-expand" hidden>Expand</button>
+        <button type="button" id="reader-copy-link" class="copy-link-btn" title="Copy link to this stop">Link</button>
         <nav aria-label="Read adjacent scenes">
           <button type="button" id="reader-previous" aria-label="Previous scene">‹</button>
           <button type="button" id="reader-next" aria-label="Next scene">›</button>
         </nav>
-        <form method="dialog"><button type="submit" aria-label="Close scene" autofocus>Close</button></form>
+        <form method="dialog"><button type="submit" aria-label="Close scene and return to map" autofocus>Close</button></form>
       </div>
     </header>
     <figure>
