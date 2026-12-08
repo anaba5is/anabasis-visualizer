@@ -30,7 +30,7 @@
 
 Native JavaScript modules render an orthographic WebGL globe with a Canvas 2D fallback and SVG map overlays. The globe, timeline, and reader share the selected stop. Terrain, artwork, and fonts are served with the site. [Code guide and browser checks](docs/development.md)
 
-The basemap combines modern Natural Earth shorelines and global relief with NOAA ETOPO land heights and seabed depths. The expedition region uses a finer grid. Dashed route legs mark uncertainty, and political outlines are approximate reconstructions around 401 BCE. [Historical sources](historical-sources.md) · [Research notes](research.md) · [Design references](design-references.md)
+The basemap combines modern Natural Earth shorelines and global relief with NOAA ETOPO land heights and seabed depths. The expedition region uses a finer grid. Dashed route legs mark uncertainty, and political outlines are approximate reconstructions around 401 BCE. [Historical sources](historical-sources.md) · [Research notes](research.md) · [Design references](design-references.md) · [Artwork credits](docs/artwork-credits.md)
 
 ## Run locally
 
