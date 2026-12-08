@@ -1563,20 +1563,22 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     return;
   }
-  if (event.altKey || event.ctrlKey || event.metaKey) return;
-  if (event.key.toLowerCase() === 's' && readerDialog.open && readerDialog.contains(active)) {
+  if (event.altKey || event.ctrlKey || event.metaKey
+    || active?.matches('input, select, textarea') || active?.isContentEditable) return;
+  const character = event.key.toLowerCase();
+  if (character === 's' && readerDialog.open && readerDialog.contains(active)) {
     sceneReader.close();
     return;
   }
-  const timelineActive = timelinePanel.contains(active) || phaseControls.contains(active);
-  const mapActive = mapFrame.contains(active);
+  const itineraryFocused = timelinePanel.contains(active);
+  const timelineActive = itineraryFocused || phaseControls.contains(active);
+  const globeFocused = active === mapFrame;
   const pageActive = active === document.body;
-  if ((!timelineActive && !mapActive && !pageActive)
-    || active?.matches('input, select, textarea') || active?.isContentEditable) return;
-  if (event.key === '[') {
+  if (!timelineActive && !globeFocused && !pageActive) return;
+  if (character === '[' && itineraryFocused) {
     event.preventDefault();
     chooseStop(selectedIndex - 1);
-  } else if (event.key === ']') {
+  } else if (character === ']' && itineraryFocused) {
     event.preventDefault();
     chooseStop(selectedIndex + 1);
   } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight')
@@ -1586,11 +1588,11 @@ document.addEventListener('keydown', event => {
   } else if (event.key === ' ' && (pageActive || active === mapFrame || active === timelinePanel)) {
     event.preventDefault();
     setPlaying(!playback.isPlaying());
-  } else if (event.key === 'r' || event.key === 'R') {
+  } else if (globeFocused && character === 'r') {
     showPreset('route');
-  } else if (event.key === 'g' || event.key === 'G') {
+  } else if (globeFocused && character === 'g') {
     showPreset('globe');
-  } else if (event.key === 's' || event.key === 'S') {
+  } else if (globeFocused && character === 's') {
     if (readerDialog.open) sceneReader.close();
     else if (!intro.hidden) beginJourney();
     else openScene(scenePreviewControl());
