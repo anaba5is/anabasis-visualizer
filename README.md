@@ -41,3 +41,7 @@ python3 -m http.server 8041 --bind 127.0.0.1
 ```
 
 Run the automated checks separately with `node --test tests/*.test.mjs`.
+
+## Report a problem or contribute
+
+Use [GitHub Issues](https://github.com/anaba5is/anabasis-visualizer/issues/new/choose) for bugs, historical corrections, and attribution errors. The [contributor guide](CONTRIBUTING.md) covers local checks, sources, and pull requests.
