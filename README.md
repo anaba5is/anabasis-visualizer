@@ -45,3 +45,9 @@ Run the automated checks separately with `node --test tests/*.test.mjs`.
 ## Report a problem or contribute
 
 Use [GitHub Issues](https://github.com/anaba5is/anabasis-visualizer/issues/new/choose) for bugs, historical corrections, and attribution errors. The [contributor guide](CONTRIBUTING.md) covers local checks, sources, and pull requests.
+
+## License and reuse
+
+The original code, build scripts, tests, and technical documentation are available under the [MIT License](LICENSE). The license defines the scope for files that also contain atlas content.
+
+Historical text, maps, fonts, and artwork follow their applicable terms. The [historical sources](historical-sources.md) and [artwork credits](docs/artwork-credits.md) identify third-party sources and terms. The bundled font licenses are in [`assets/fonts/`](assets/fonts/).
