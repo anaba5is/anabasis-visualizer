@@ -179,7 +179,7 @@ export const figureContext = {
   pharnabazus: {
     status: 'Satrap of Hellespontine Phrygia',
     affiliation: 'Achaemenid royal administration',
-    imageType: 'Attributed coin portrait',
+    imageType: 'Coin naming Pharnabazus',
     location: location('Dascylium, Hellespontine Phrygia', [28.05, 40.13], 'Seat of command',
       'The satrapal estate is identified at Hisartepe, near Lake Manyas. The site marks his administrative base.',
       westernSatrapy, hellenica(4, 1, '15–16')),
@@ -217,7 +217,7 @@ export const figureContext = {
   seuthes: {
     status: 'Odrysian prince and coastal ruler',
     affiliation: 'Odrysian Thrace',
-    imageType: 'Contextual coin of Seuthes I',
+    imageType: 'Historical drawing of a coin naming Seuthes',
     location: location('Salmydessus coast, Thrace', [28.09, 41.64], 'Regional association',
       'The pin marks the approximate coastal area of the army’s service for Seuthes. His ancestral lands extended beyond it, and his birthplace is unrecorded.',
       anabasis(7, 2, '31–38'), anabasis(7, 5, '1–14')),
