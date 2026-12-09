@@ -24,7 +24,9 @@
 | World atlas | Phone view |
 | :--- | :--- |
 | <a href="https://anaba5is.github.io/anabasis-visualizer/#world=east-asia"><img src="docs/screenshots/world-desktop.jpg" width="560" alt="The globe centered on East and Inner Asia, with Qi, Chu, Yue, and archaeological sites labeled"></a> | <a href="https://anaba5is.github.io/anabasis-visualizer/#stop=mount-theches"><img src="docs/screenshots/theches-phone.jpg" width="188" alt="Mount Theches on a phone, with the Black Sea, the sea quote, and the compact playback dock"></a> |
-| Approximate historical geography across East and Inner Asia and the Pacific. | The retreat reaches Mount Theches. Tap the scene to open the reader. Thumbnail by Hermann Vogel. [Image source](https://commons.wikimedia.org/wiki/File:The_Return_of_the_Ten_Thousand_under_Xenophon.jpg) |
+| Approximate historical geography across East and Inner Asia and the Pacific. | The retreat reaches Mount Theches. Tap the scene to open the reader. Thumbnail from an illustration by Hermann Vogel. [Image source](https://commons.wikimedia.org/wiki/File:The_Return_of_the_Ten_Thousand_under_Xenophon.jpg) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
+
+The screenshots show Natural Earth shorelines and relief, NOAA ETOPO 2022 elevation and bathymetry, and approximate historical outlines adapted from Bennett et al.’s Cliopatria v0.2.2. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) · [NOAA ETOPO 2022](https://doi.org/10.25921/fd45-gt74) · [Cliopatria v0.2.2](https://doi.org/10.5281/zenodo.24518977) · [CC BY 4.0 for Cliopatria](https://creativecommons.org/licenses/by/4.0/)
 
 ## How it’s built
 
