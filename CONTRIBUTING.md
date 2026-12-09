@@ -15,4 +15,4 @@ Open the local atlas at [127.0.0.1:8041](http://127.0.0.1:8041/). The [developme
 
 ## Open a pull request
 
-Keep the change focused and link the issue if one exists. For interface changes, follow the browser checklist and report which browser and viewport sizes you verified. For historical changes, update the relevant citation and document uncertainty about disputed places, dates, or borders. Include the creator, source, and license for added media. See the [historical sources and map notes](historical-sources.md) for existing data and image credits.
+Keep the change focused and link the issue if one exists. For interface changes, follow the browser checklist and report which browser and viewport sizes you verified. For historical changes, update the relevant citation and document uncertainty about disputed places, dates, or borders. Use authentic photographs, scans, or human-made artwork. Credit the creator and link the source and terms for the specific copy. Record edits such as resizing and identify later depictions in the caption. See the [historical sources and map notes](historical-sources.md) for existing data and image credits.

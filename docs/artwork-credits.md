@@ -37,3 +37,7 @@ The following photographs are by [Classical Numismatic Group, Inc.](https://www.
 ## Historical coin illustration
 
 [Drawing of a coin naming Seuthes](../assets/figures/seuthes-coin-drawing.webp) by Honoré de Luynes, from *Essai sur la numismatique des satrapies et de la Phénicie*, published in 1846 and converted to WebP. [Source](https://commons.wikimedia.org/wiki/File:Coin_of_Seuthes_I_or_Seuthes_II.png) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/)
+
+## Historical painting
+
+[Episode from the Retreat of the Ten Thousand](../assets/figures/guignet-retreat.webp), oil on canvas by Adrien Guignet, c. 1843. Musée du Berry, on long-term loan to the Musée du Louvre (DL 1972 1). The Commons reproduction was resized and converted to WebP. [Louvre record](https://collections.louvre.fr/ark:/53355/cl010066470) · [French heritage catalog](https://pop.culture.gouv.fr/notice/joconde/00000106370) · [Image source](https://commons.wikimedia.org/wiki/File:Adrien_Guignet_-_Retreat_of_the_ten_thousand.jpg) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/)
