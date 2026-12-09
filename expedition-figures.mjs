@@ -438,7 +438,21 @@ export const figureProfiles = {
         url: 'https://www.cambridge.org/core/journals/journal-of-hellenic-studies/article/abs/xenophons-anabasis-from-character-to-narrator/9E3A150DB09AE818BA07C22F4855A37B',
       },
     ],
-    objects: [museumObjects.atticCup, sceneObject('carduchian-mountains')],
+    objects: [
+      museumObjects.atticCup,
+      {
+        image: 'figures/guignet-retreat.webp',
+        alt: 'In an oil painting, soldiers on foot and horseback clash between steep rocky slopes.',
+        imageKind: 'Later painting of the retreat',
+        objectDate: 'c. 1843',
+        imageNote: 'Adrien Guignet imagined an ambush in the mountains in this nineteenth-century painting of the retreat described by Xenophon.',
+        credit: 'Adrien Guignet, Musée du Berry, on loan to the Louvre. Reproduction resized and converted to WebP.',
+        imageSource: 'https://commons.wikimedia.org/wiki/File:Adrien_Guignet_-_Retreat_of_the_ten_thousand.jpg',
+        objectSource: 'https://collections.louvre.fr/ark:/53355/cl010066470',
+        licenseUrl: publicDomain,
+        licenseName: 'Public domain',
+      },
+    ],
   },
   tissaphernes: {
     imageType: 'Attributed coin portrait',
