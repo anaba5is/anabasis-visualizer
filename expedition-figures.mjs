@@ -112,10 +112,10 @@ export const figures = {
     source: chapter(3, 1),
     cite: 'Anabasis 3.1.11–47',
     image: 'figures/xenophon.webp',
-    alt: 'Ancient marble portrait bust of the bearded Athenian writer Xenophon.',
-    imageKind: 'Ancient marble bust',
-    objectDate: 'Roman copy after 4th c. BCE original',
-    imageNote: 'Inscribed marble portrait discovered in Alexandria.',
+    alt: 'A bearded marble head traditionally identified as Xenophon.',
+    imageKind: 'Marble double herm',
+    objectDate: 'Antiquity',
+    imageNote: 'The two-sided sculpture from Aphrodisias pairs Socrates with a head identified as Xenophon.',
     credit: 'Jona Lendering, Wikimedia Commons',
     imageSource: 'https://commons.wikimedia.org/wiki/File:Xenophon_bust.jpg',
     licenseUrl: ccZero,
@@ -423,12 +423,16 @@ export const figureProfiles = {
     objects: [museumObjects.royalBowl, sceneObject('thapsacus')],
   },
   xenophon: {
-    imageType: 'Ancient portrait copy',
+    imageType: 'Attributed marble portrait',
     heading: 'A commander tells his own story',
     context: 'The expedition put an Athenian without an official commission in command of men who had lost their officers. In the Anabasis, Xenophon presents his speeches and decisions in the third person. He records disagreements and setbacks, yet we see those disputes through the account written by one of the commanders.',
     reading: [
       passage(3, 1, 'The election of new generals · Anabasis 3.1'),
       iranica('xenophon', 'Life and writings · Encyclopaedia Iranica'),
+      {
+        description: 'The marble double herm · Aphrodisias excavation report',
+        url: 'https://dergipark.org.tr/tr/download/issue-full-file/67117#page=63',
+      },
       {
         description: 'Xenophon as character and narrator · Journal of Hellenic Studies',
         url: 'https://www.cambridge.org/core/journals/journal-of-hellenic-studies/article/abs/xenophons-anabasis-from-character-to-narrator/9E3A150DB09AE818BA07C22F4855A37B',
