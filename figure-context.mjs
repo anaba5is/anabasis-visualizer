@@ -62,7 +62,7 @@ export const figureContext = {
   xenophon: {
     status: 'Athenian guest, elected general and author',
     affiliation: 'Athens · Greek expeditionary army',
-    imageType: 'Ancient portrait copy',
+    imageType: 'Attributed marble portrait',
     location: location('Erchia, Attica', [23.91, 37.95], 'Home deme',
       'Diogenes Laertius identifies Xenophon with Erchia, an Athenian deme near modern Spata. The point marks its probable civic center.',
       source('Diogenes Laertius, Life of Xenophon 2.48', 'https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diogenes_Laertius/Lives_of_the_Eminent_Philosophers/2/Xenophon*.html'),
