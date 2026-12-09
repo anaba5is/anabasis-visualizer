@@ -32,3 +32,8 @@ The following photographs are by [Classical Numismatic Group, Inc.](https://www.
 | [figures/menon.webp](../assets/figures/menon.webp) | [Source](<https://commons.wikimedia.org/wiki/File:Silver_drachma,_Larissa,_mid_4th_century_BC.jpg>) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | [figures/archelaus-stater.webp](../assets/figures/archelaus-stater.webp) | [Source](<https://commons.wikimedia.org/wiki/File:Archelaos,_Stater,_413-399_BC,_HGC_3-I-794.jpg>) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
 | [figures/archelaus-didrachm.webp](../assets/figures/archelaus-didrachm.webp) | [Source](<https://commons.wikimedia.org/wiki/File:Didrachm_of_Archelaos_I_King_of_Macedonia.jpg>) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
+| [figures/pharnabazus-tarsos-stater.webp](../assets/figures/pharnabazus-tarsos-stater.webp) | [Source](<https://commons.wikimedia.org/wiki/File:Coin_depicting_Pharnabazus_II,_Persian_satrap_and_military_commander.jpg>) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
+
+## Historical coin illustration
+
+[Drawing of a coin naming Seuthes](../assets/figures/seuthes-coin-drawing.webp) by Honoré de Luynes, from *Essai sur la numismatique des satrapies et de la Phénicie*, published in 1846 and converted to WebP. [Source](https://commons.wikimedia.org/wiki/File:Coin_of_Seuthes_I_or_Seuthes_II.png) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/)
