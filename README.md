@@ -10,9 +10,10 @@
 
 ## Inside the atlas
 
-- **Follow the expedition.** Open the first scene with **Read the expedition**, or play, step through, or scrub the itinerary. Turn off **Follow the journey** in playback settings to step through stops while keeping your own map view.
+- **Follow the story.** **Begin the journey** opens on the whole globe and closes in on Sardis. Each stop has its own framing, and the route turns from gold to silver at Cunaxa, where the Greeks lose their employer. Chapter cards mark the four parts, and the last stop widens to the full route. Play, step through, or drag along the itinerary. Turn off **Follow the journey** in playback settings to step through stops while keeping your own map view.
 - **Read the scenes.** Open a stop for Xenophon’s account, photographs of museum objects, historical illustrations, and cited context about terrain, weather, logistics, and local politics.
-- **Meet the people.** Search 18 profiles by name, place, or role. A dated object introduces each biography, and a globe marker identifies their home, seat of command, or documented association. Follow a profile’s links to the places and scenes where their story unfolds.
+- **Switch to Explore.** The story keeps the map quiet. **Explore** brings back borders, satrapies, landmarks, the wider ancient world, and the seven-book itinerary.
+- **Meet the people.** In Explore, search 18 profiles by name, place, or role. A dated object introduces each biography, and a globe marker identifies their home, seat of command, or documented association. Follow a profile’s links to the places and scenes where their story unfolds.
 - **Explore beyond the route.** Select a name or pin on the globe, or use **Layers → Region**. Regional histories trace what changed before, during, and after the expedition. An **On the map** note explains the evidence behind the marker or outline.
 - **Inspect the sources.** Find the satrapies and seats register, the Mount Theches route debate, and map notes under **Layers → Research**. Stops, people, places, and regional views can be bookmarked from the address bar.
 

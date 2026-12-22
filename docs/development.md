@@ -13,6 +13,7 @@ node --test tests/*.test.mjs  # Run in a separate terminal.
 | --- | --- |
 | App state and control wiring | [atlas.mjs](../atlas.mjs) |
 | Projected grid, route, and rivers | [map-linework.mjs](../map-linework.mjs) |
+| Story shots, set pieces, and route tracing | [story-beats.mjs](../story-beats.mjs), [story-camera.mjs](../story-camera.mjs), [story-moments.mjs](../story-moments.mjs), [route-geometry.mjs](../route-geometry.mjs), [terrain-grade.mjs](../terrain-grade.mjs), [story-mode.css](../story-mode.css), [storyboard](../storyboard.md) |
 | Globe and viewport | [globe.mjs](../globe.mjs), [map-viewport.mjs](../map-viewport.mjs), [layout.css](../layout.css) |
 | Map gestures and feature details | [map-targets.mjs](../map-targets.mjs), [map-pinch.mjs](../map-pinch.mjs), [map-features.mjs](../map-features.mjs) |
 | Map overlays and label placement | [historical-layer.mjs](../historical-layer.mjs), [map-labels.mjs](../map-labels.mjs), [label-geometry.mjs](../label-geometry.mjs) |
@@ -22,11 +23,19 @@ node --test tests/*.test.mjs  # Run in a separate terminal.
 | Campaign administration | [campaign-administration.mjs](../campaign-administration.mjs), [administration-panel.mjs](../administration-panel.mjs) |
 | World atlas, regional history, and bookmarks | [world-panel.mjs](../world-panel.mjs), [world-history.mjs](../world-history.mjs), [regional-context.mjs](../regional-context.mjs), [atlas-location.mjs](../atlas-location.mjs) |
 
+## Story and Explore
+
+The `data-view` attribute on `body` is `opening`, `story`, `ending`, or `explore`. In the story, each stop's entry in `story-beats.mjs` sets the camera, the one polity that may show, up to two context labels, and the playback time. Explore keeps every layer. Detail panels such as a profile or the route debate use the Explore map while they are open. The **Explore** and **Story** switch and Play are the controls that change the view.
+
 ## Browser checks
+
+Checks 1, 3, 10–13, and 15 start in Explore unless they mention the story.
+
 
 Verify desktop at 1024 × 768 and 1440 × 900, then use 390 × 844 and 568 × 320 for the phone layouts.
 
-1. Open the root URL. Confirm that **Route**, **Globe**, and **Layers** are available alongside the introduction. Select **Read the expedition** and check that the Sardis reader opens on the first action. Close it and check that focus returns to the visible scene preview. Verify that the itinerary, including Pergamum, Book VII, and the stop selector, fits on desktop. Use the arrow keys and End to navigate. On phones, expand **Stops** and use the stop selector.
+0. Open the root URL at every size and confirm that **Begin the journey** is visible. Select it, then Play through to the ending. Check the four chapter cards, the turning points at Cunaxa and Great Zab, the cry at Mount Theches, and that Escape dismisses each one. Repeat with reduced motion, where the camera jumps and the chapter title appears on the scene card.
+1. Select **Explore**. Confirm that **Route**, **Globe**, and **Layers** are available. Verify that the itinerary, including Pergamum, Book VII, and the stop selector, fits on desktop. Use the arrow keys and End to navigate. On phones, expand **Stops** and use the stop selector.
 2. Open a scene. Check the desktop reader with the globe and timeline still interactive. Zoom in and choose another stop. The selected pin should stay beside the panel. Check focus restoration after closing. On phones, check the modal sheet.
 3. Visit Mount Theches. Check that map labels clear the sea quote and that **Passages & image credit** opens the location-study link.
 4. Open **Layers → Region** and jump to East and Inner Asia. Close the region panel and check that focus returns to Layers. Open a place directly from the map or its bookmark. Use **Route** to return to the expedition view and the itinerary to select Mount Theches.
