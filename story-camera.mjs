@@ -35,8 +35,17 @@ export function tiltView(view) {
   };
 }
 
-export function beatCamera(stop, beat) {
-  return { lon: stop.coords[0] + (beat.east ?? 0), lat: stop.coords[1] + (beat.north ?? 0), scale: beat.scale, tilt: beat.tilt ?? 0 };
+// A tall, narrow screen shows more sky for the same tilt and less land for the
+// same scale, so phones lean less, stay closer to the stop, and move in.
+export function beatCamera(stop, beat, { width = Infinity, height = 0 } = {}) {
+  const portrait = width < 690 && height > width;
+  const aside = portrait ? .55 : 1;
+  return {
+    lon: stop.coords[0] + (beat.east ?? 0) * aside,
+    lat: stop.coords[1] + (beat.north ?? 0) * aside,
+    scale: beat.scale * (portrait ? 1.12 : 1),
+    tilt: Math.min(beat.tilt ?? 0, portrait ? 54 : 90),
+  };
 }
 
 export function establishLeg(points, destination, minimumScale) {

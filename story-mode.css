@@ -67,7 +67,12 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
 [data-view="ending"] .route-path { stroke-width: 2.8px; opacity: .98; }
 [data-view="ending"] .route-shadow { opacity: .55; }
 [data-view="ending"] :is(.route-tracer, .route-progress) { display: none; }
-[data-view="ending"] #globe-canvas { filter: brightness(.8); }
+[data-view="ending"] #globe-canvas { filter: brightness(.9); }
+[data-view="ending"] .map-marker:not(.selected) .point { transform: scale(.7); }
+
+/* Silver needs a dark edge against snow. */
+[data-view="story"] [data-mood="winter"] .route-progress[data-tone="retreat"] { filter: drop-shadow(0 0 1.5px #17344f) drop-shadow(0 0 3px #17344f); }
+[data-view="story"] [data-mood="winter"] .route-shadow:has(+ .route-path:not(.future)) { stroke: #17344f; stroke-width: 6px; opacity: .8; }
 
 /* Pins and the single polity a beat may show */
 
@@ -76,7 +81,7 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
 [data-view="story"] .map-marker:not(.selected) .point { opacity: .58; }
 [data-view="story"] .map-marker:not(.selected, .visited) .point { opacity: .36; }
 [data-view="story"] .map-marker:is(:hover, :focus-visible) .point { opacity: 1; }
-:is([data-view="story"], [data-view="ending"]) .historical-layer .polity-fill { fill-opacity: .12; }
+:is([data-view="story"], [data-view="ending"]) .historical-layer .polity-fill { fill-opacity: .07; }
 :is([data-view="story"], [data-view="ending"]) .historical-layer .polity-casing { display: none; }
 :is([data-view="story"], [data-view="ending"]) .historical-layer .polity-outline {
   stroke: var(--polity-border);
@@ -230,32 +235,44 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
 
 /* Set pieces */
 
-.sea-moment, .turning-moment {
+.turning-moment, .scene-caption, [data-view="story"] .map-quote {
   position: fixed;
   z-index: 2;
-  left: var(--atlas-left);
-  bottom: calc(var(--map-toolbar-bottom, var(--atlas-above-dock)) + 3.3rem);
-  max-width: min(36rem, 85vw);
+  bottom: calc(var(--map-toolbar-bottom, var(--atlas-above-dock)) + 2.7rem);
+  left: calc(var(--atlas-left) - 1.2rem);
+  max-width: min(34rem, 92vw);
   margin: 0;
-  padding: .5rem 1.6rem .55rem .8rem;
-  border-inline-start: 1px solid #e2c78f;
-  background: linear-gradient(90deg, rgb(20 40 37 / .94), rgb(20 40 37 / .7) 78%, transparent);
+  padding: 1.5rem 5rem 1.4rem 1.7rem;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(farthest-side at 28% 55%, rgb(12 26 26 / .84), rgb(12 26 26 / .62) 48%, transparent);
+  backdrop-filter: none;
   color: #fff1d1;
   pointer-events: none;
 }
+.scene-caption { display: none; }
 body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment) { display: none; }
-.sea-moment blockquote { margin: 0; font: italic 400 clamp(1.75rem, 4vw, 3.9rem)/1.06 var(--display); }
-.sea-moment figcaption, .turning-moment :is(span, cite) { display: block; font: .78rem/1.42 var(--body); }
-.sea-moment cite, .turning-moment cite { display: block; color: #d9c6a8; font-size: .67rem; font-style: normal; }
-.turning-moment { border-color: #c1d5d8; }
-.turning-moment strong { display: block; font: 400 clamp(1.5rem, 3.3vw, 3rem)/1.08 var(--display); }
+.turning-moment :is(span, cite), .sea-moment figcaption { display: block; font: .8rem/1.42 var(--body); }
+.turning-moment cite, .sea-moment cite { display: block; color: #d9c6a8; font-size: .68rem; font-style: normal; }
+.turning-moment strong { display: block; font: 400 clamp(1.6rem, 3.5vw, 3.2rem)/1.06 var(--display); }
+[data-view="story"] .map-quote { max-width: min(30rem, 92vw); }
+
+/* The cry lies on the water. Its place comes from the map. */
+.sea-moment {
+  position: fixed;
+  z-index: 2;
+  width: max-content;
+  max-width: 94vw;
+  margin: 0;
+  color: #fff6de;
+  text-align: center;
+  text-shadow: 0 1px 2px rgb(6 24 32 / .7), 0 2px 26px rgb(6 24 32 / .85);
+  pointer-events: none;
+}
+.sea-moment blockquote { margin: 0; font: italic 400 clamp(2.3rem, 5.6vw, 5.6rem)/1 var(--display); letter-spacing: -.01em; }
+.sea-moment figcaption { margin-top: .45rem; }
 .sea-glint { opacity: 0; pointer-events: none; }
 .sea-reveal .story-panel .scene { opacity: .4; }
-
-[data-view="story"] .map-quote {
-  bottom: calc(var(--map-toolbar-bottom, var(--atlas-above-dock)) + 3.3rem);
-  max-width: min(27rem, 85vw);
-}
 @media (min-width: 52.01rem) and (min-height: 30.01rem), (min-width: 70.01rem) {
   [data-view="story"] .map-quote blockquote { font-size: clamp(1rem, 1.35vw, 1.25rem); }
 }
@@ -285,6 +302,7 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
   font: 400 clamp(2.1rem, 5vw, 5.15rem)/.98 var(--display);
   text-wrap: balance;
 }
+.atlas-window:has(.chapter-moment:not([hidden])) .story-panel { opacity: 0; }
 .chapter-caption button, .ending-moment button {
   min-height: 2.75rem;
   padding: .25rem .85rem;
@@ -296,6 +314,7 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
   cursor: pointer;
   pointer-events: auto;
 }
+.chapter-caption button { border-color: transparent; background: transparent; color: #e3d3b4; text-decoration: underline; text-underline-offset: .25em; }
 .chapter-caption button:focus-visible, .ending-moment button:focus-visible { outline-color: var(--glass-focus); }
 
 .ending-moment {
@@ -335,7 +354,21 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
     content: '';
     transform: translateX(-50%);
   }
-  :is(.sea-moment, .turning-moment), [data-view="story"] .map-quote { bottom: calc(var(--phone-tools-floor) + 3.4rem); }
+  .turning-moment, .scene-caption, [data-view="story"] .map-quote {
+    bottom: calc(var(--phone-tools-floor) + 3rem);
+    padding: 1.3rem 3rem 1rem 1.6rem;
+  }
+  [data-view="story"] .scene-caption:not([hidden]) { display: block; font: 400 1.02rem/1.36 var(--display); text-wrap: pretty; }
+  [data-view="story"] .atlas-window:has(#timeline:not([data-stations-expanded="true"])) { --phone-dock-height: 6.9rem; }
+  [data-view="story"] .phone-journey { padding-top: .2rem; }
+  [data-view="story"] .route-timeline__scrubber { display: block; }
+  [data-view="story"] .route-timeline__scrubber > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .atlas-window:has(#timeline[data-stations-expanded="true"]) { --phone-dock-height: 11.9rem; }
   #timeline[data-stations-expanded="true"] .phone-place { -webkit-line-clamp: 1; }
   #timeline[data-stations-expanded="true"] :is(.phone-thumb, .phone-read) { display: none; }
@@ -351,16 +384,22 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
   .phone-place { -webkit-line-clamp: 1; }
   .phone-journey .story-nav button { min-height: 2.75rem; }
   #stations-toggle[aria-expanded="true"] .stations-label { display: none; }
-  .atlas-window { --phone-dock-height: 8.7rem; }
+  .atlas-window, [data-view="story"] .atlas-window:has(#timeline:not([data-stations-expanded="true"])) { --phone-dock-height: 8.7rem; }
   .atlas-window:has(#timeline[data-stations-expanded="true"]) { --phone-dock-height: 12.8rem; }
   .ending-moment { left: auto; width: min(16rem, 47vw); }
   .ending-moment dl { margin-block: .5rem; }
-  .sea-moment, .turning-moment, [data-view="story"] .map-quote {
-    inset: calc(var(--atlas-top) + var(--atlas-header) + .5rem) var(--atlas-right) auto auto;
-    width: min(17rem, 47vw);
+  .turning-moment, .scene-caption, [data-view="story"] .map-quote {
+    inset: calc(var(--atlas-top) + var(--atlas-header)) 0 auto auto;
+    width: min(19rem, 52vw);
     max-width: none;
+    padding: .7rem 1rem .7rem 1.8rem;
+    background: radial-gradient(farthest-side at 62% 50%, rgb(12 26 26 / .84), rgb(12 26 26 / .6) 55%, transparent);
   }
-  .sea-moment blockquote { text-wrap: balance; }
+  [data-view="story"] .scene-caption:not([hidden]), [data-view="story"] .map-quote blockquote { font-size: .8rem; }
+  .sea-moment blockquote { font-size: 1.6rem; }
+  .sea-moment figcaption { margin-top: .1rem; }
+  .journey-intro .intro-period { display: none; }
+  .phone-place { font-size: 1.02rem; }
   .sea-reveal :is(.timeline-panel, .map-mode, .map-controls):not(:hover, :has(:focus-visible)) { opacity: .4; }
 }
 
@@ -373,7 +412,7 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
   [data-view="story"] .is-playing .scene-card:not(.leaving) .scene img { animation: scene-drift 8s ease-out both; }
   [data-view="story"] .map-marker.selected .current-ring { animation: stop-ring 2.8s ease-out infinite; }
   .chapter-moment { animation: chapter-beat 1.5s cubic-bezier(.2, .8, .2, 1) both; }
-  .turning-moment, .sea-moment, [data-view="story"] .map-quote { animation: card-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+  .turning-moment, .sea-moment, .scene-caption, [data-view="story"] .map-quote { animation: card-in .4s cubic-bezier(.2, .8, .2, 1) both; }
   .sea-reveal .sea-glint { animation: sea-break 3.8s cubic-bezier(.2, .8, .2, 1) both; }
   .ending-moment { transition: opacity .28s ease; }
   .atlas-window[data-mood="winter"] .map-frame::after {

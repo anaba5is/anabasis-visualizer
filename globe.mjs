@@ -16,6 +16,7 @@ const DETAIL_BLEND_DEGREES = 2.2;
 const HALO_RATIO = .1;
 const HALO_PIXELS = 44;
 const RELIEF_MIDTONE = .56;
+const SNOW_LATITUDES = [36.2 * RADIANS, 38 * RADIANS];
 const INCIDENT_LIGHT = [-.48, .46, .745];
 const SHADE = {
   atmosphere: [39, 86, 103],
@@ -135,13 +136,14 @@ uniform vec3 landGrade;
 uniform vec3 seaGrade;
 uniform vec3 skyGrade;
 uniform float reliefGrade;
+uniform float snowGrade;
 
 const float PI = 3.141592653589793;
 const vec3 atmosphere = ${shaderColor(SHADE.atmosphere)};
 const vec3 atmosphereLight = ${shaderColor(SHADE.atmosphereLight)};
 const vec3 incidentLight = vec3(${INCIDENT_LIGHT.join(', ')});
 
-vec3 terrainColor(vec4 sampleColor) {
+vec3 terrainColor(vec4 sampleColor, float latitude) {
   if (sampleColor.a == 0.0) return ${shaderColor(SHADE.ocean)} * seaGrade;
   float land = smoothstep(0.28, 0.72, (sampleColor.a * 255.0 - 128.0) / 127.0);
   vec3 grade = mix(seaGrade, landGrade, land);
@@ -149,7 +151,11 @@ vec3 terrainColor(vec4 sampleColor) {
     vec3 color = sampleColor.rgb / sampleColor.a;
     float tone = dot(color, vec3(0.299, 0.587, 0.114));
     float contrast = 1.0 + (reliefGrade - 1.0) * land;
-    return max(color + (tone - ${RELIEF_MIDTONE}) * (contrast - 1.0), 0.0) * grade;
+    vec3 lit = max(color + (tone - ${RELIEF_MIDTONE}) * (contrast - 1.0), 0.0) * grade;
+    // Land above roughly 600 m loses its green cast in the ETOPO ramp.
+    float high = smoothstep(0.02, 0.21, 1.0 - color.g / max(color.r, 0.01));
+    float snow = snowGrade * land * high * smoothstep(${SNOW_LATITUDES[0].toFixed(4)}, ${SNOW_LATITUDES[1].toFixed(4)}, latitude);
+    return mix(lit, vec3(0.90, 0.94, 0.99) * clamp(0.42 + tone * 0.92, 0.0, 1.06), snow);
   }
   return grade * mix(${shaderColor(SHADE.ocean)}, ${shaderColor(SHADE.land)}, land);
 }
@@ -190,7 +196,7 @@ void main() {
 #else
   vec4 sampleColor = texture2D(earth, uv);
 #endif
-  vec3 surface = terrainColor(sampleColor);
+  vec3 surface = terrainColor(sampleColor, latitude);
   float detailZoom = smoothstep(${DETAIL_MIN_RADIUS}.0, ${DETAIL_FULL_RADIUS}.0, min(radius.x, radius.y));
   if (regionalLoaded && detailZoom > 0.0) {
     vec2 geographic = vec2(longitude, latitude) * (180.0 / PI);
@@ -201,7 +207,7 @@ void main() {
     if (detailBlend > 0.0) {
       vec2 texel = local / span;
       vec4 detail = texture2D(regionalEarth, vec2(texel.x, 1.0 - texel.y));
-      surface = mix(surface, terrainColor(detail), detailBlend);
+      surface = mix(surface, terrainColor(detail, latitude), detailBlend);
     }
   }
   float illumination = max(0.0, dot(normal, incidentLight));
@@ -295,7 +301,7 @@ function createWebGLRenderer(canvas) {
   const uniforms = Object.fromEntries(
     ['height', 'origin', 'radius', 'east', 'north', 'center',
       'regionalLoaded', 'terrainEnabled', 'regionalBounds',
-      'landGrade', 'seaGrade', 'skyGrade', 'reliefGrade']
+      'landGrade', 'seaGrade', 'skyGrade', 'reliefGrade', 'snowGrade']
       .map(name => [name, gl.getUniformLocation(program, name)]),
   );
   const buffer = gl.createBuffer();
@@ -376,11 +382,12 @@ function createWebGLRenderer(canvas) {
       gl.uniform3fv(uniforms.east, east);
       gl.uniform3fv(uniforms.north, north);
       gl.uniform3fv(uniforms.center, center);
-      const grade = gradeForMood(camera.mood);
+      const grade = camera.grade ?? gradeForMood();
       gl.uniform3fv(uniforms.landGrade, grade.land);
       gl.uniform3fv(uniforms.seaGrade, grade.sea);
       gl.uniform3fv(uniforms.skyGrade, grade.sky);
       gl.uniform1f(uniforms.reliefGrade, grade.relief);
+      gl.uniform1f(uniforms.snowGrade, grade.snow);
       gl.uniform1i(uniforms.terrainEnabled, camera.terrain !== false ? 1 : 0);
       drawGlobePixels(gl, width, height, x, y, radiusX, radiusY);
       return true;
@@ -481,7 +488,7 @@ function createSoftwareRenderer(canvas, output) {
       resize(canvas, width, height);
       if (!frame || frame.width !== width || frame.height !== height) frame = output.createImageData(width, height);
 
-      const grade = gradeForMood(camera.mood);
+      const grade = camera.grade ?? gradeForMood();
       const [skyR, skyG, skyB] = SHADE.atmosphere.map((value, i) => value * grade.sky[i]);
       const [litSkyR, litSkyG, litSkyB] = SHADE.atmosphereLight.map((value, i) => value * grade.sky[i]);
       const { east, north, center } = basis(camera);
@@ -552,6 +559,8 @@ function createSoftwareRenderer(canvas, output) {
           let green = oceanG;
           let blue = oceanB;
           let land = terrain ? terrainCoverage(base) : 0;
+          let snow = 0;
+          let snowTone = 0;
           if (detailWeight > 0) land += (terrainCoverage(detail) - land) * detailWeight;
           if (terrainEnabled) {
             if (base & 255) {
@@ -568,9 +577,12 @@ function createSoftwareRenderer(canvas, output) {
             }
             const tone = .299 * red + .587 * green + .114 * blue;
             const contrast = (tone - RELIEF_MIDTONE * 255) * (grade.relief - 1) * land;
+            const high = smoothstep((1 - green / Math.max(red, 1) - .02) / .19);
             red += contrast;
             green += contrast;
             blue += contrast;
+            snow = grade.snow * land * high;
+            snowTone = Math.min(1.06, .42 + tone / 255 * .92);
           } else {
             red += (landR - red) * land;
             green += (landG - green) * land;
@@ -579,6 +591,13 @@ function createSoftwareRenderer(canvas, output) {
           red *= grade.sea[0] + (grade.land[0] - grade.sea[0]) * land;
           green *= grade.sea[1] + (grade.land[1] - grade.sea[1]) * land;
           blue *= grade.sea[2] + (grade.land[2] - grade.sea[2]) * land;
+          if (snow > 0) {
+            const latitude = Math.asin(Math.max(-1, Math.min(1, north[1] * y + center[1] * z)));
+            snow *= smoothstep((latitude - SNOW_LATITUDES[0]) / (SNOW_LATITUDES[1] - SNOW_LATITUDES[0]));
+            red += (.90 * 255 * snowTone - red) * snow;
+            green += (.94 * 255 * snowTone - green) * snow;
+            blue += (.99 * 255 * snowTone - blue) * snow;
+          }
           const illumination = Math.max(0, direction + lightZ * z);
           const rim = 0.34 * (1 - z) ** 3.4;
           const surfaceLight = (1 - rim) * (0.71 + 0.33 * illumination);

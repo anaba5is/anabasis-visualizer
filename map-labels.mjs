@@ -23,6 +23,13 @@ function inStoryBudget(beat, { name, kind, minScale = 0 }) {
   return (kind === 'sea' && minScale <= .48) || beat.context.includes(name);
 }
 
+// Put the selected stop's name on the far side of the leg that leads to it.
+function awayFromLeg(offsets, [legX, legY]) {
+  const side = ([dx, dy, anchor]) => [dx + (anchor === 'start' ? 40 : anchor === 'end' ? -40 : 0), dy];
+  const overlap = offset => { const [x, y] = side(offset); return (x * legX + y * legY) / Math.hypot(x, y); };
+  return [...offsets].sort((a, b) => overlap(a) - overlap(b));
+}
+
 function physicalLabelPoints(view, coords, alternates) {
   return [coords, ...alternates].map(view.locate)
     .filter(point => point.visible && point.depth >= .19)
@@ -96,8 +103,10 @@ export function createMapLabels(stops, stopNodes, places, stopLayouts) {
     ranked.sort((a, b) => a.priority - b.priority);
     for (const { node, point, layout, isSelected } of ranked) {
       const preferred = [layout.dx ?? 0, layout.dy ?? -19, layout.anchor ?? 'middle'];
-      const offsets = [preferred, ...stopOffsets];
-      const label = place(view, { node, point, offsets, respectLimb: !isSelected }, occupied);
+      const offsets = beat && isSelected && view.incomingLeg ? awayFromLeg(stopOffsets, view.incomingLeg) : [preferred, ...stopOffsets];
+      let label = place(view, { node, point, offsets, respectLimb: !isSelected }, occupied);
+      // The current stop is named unless the cry covers it, even where a small map leaves no clear space.
+      if (!label && isSelected && !view.crying) label = place({ ...view, labelBounds: view.mapBounds ?? view.labelBounds }, { node, point, offsets, respectLimb: false }, []);
       if (!label) node.setAttribute('visibility', 'hidden');
       if (isSelected) selectedBox = label;
     }
@@ -114,7 +123,7 @@ export function createMapLabels(stops, stopNodes, places, stopLayouts) {
     const eligible = [...candidates];
     for (const label of places) {
       const { node, alternates = [], kind, minScale = 0, maxScale = Infinity, offset = [0, 0] } = label;
-      if (beat && !inStoryBudget(beat, label)) {
+      if (beat && (!inStoryBudget(beat, label) || (view.crying && label.name === 'Black Sea'))) {
         node.setAttribute('visibility', 'hidden');
         continue;
       }
@@ -125,7 +134,7 @@ export function createMapLabels(stops, stopNodes, places, stopLayouts) {
         node.setAttribute('visibility', 'hidden');
         continue;
       }
-      const displayName = view.radius < 125 ? label.shortName ?? label.name : label.name;
+      const displayName = view.radius < 330 ? label.shortName ?? label.name : label.name;
       if (displayName && node.textContent !== displayName) {
         node.textContent = displayName;
         measurements.delete(node);

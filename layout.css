@@ -1452,7 +1452,7 @@ details[open] > .reader-note-summary .reader-note-caret::before { content: '▾'
     color: #65462f;
   }
   .story-panel .scene-action-label::after { content: '›'; font-size: 1rem; line-height: .75; }
-  .story-panel .scene-action:hover .scene-action-label { text-decoration: underline; text-underline-offset: .19em; }
+  .story-panel .scene-action:hover .scene-action-label { background: transparent; text-decoration: underline; text-underline-offset: .19em; }
   .story-panel .scene-action:focus-visible { outline-color: #8a402d; }
 }
 

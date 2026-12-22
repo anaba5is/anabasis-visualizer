@@ -30,6 +30,7 @@ import { routeOffsets, routeTone, routeTrace } from './route-geometry.mjs';
 import { beatCamera, cameraAt, establishLeg, screenCenterAt, tiltView, wrapLongitude } from './story-camera.mjs';
 import { connectStoryMoments, startsAct, turningPoints } from './story-moments.mjs';
 import { connectSceneSwipe } from './story-sheet.mjs';
+import { blendGrades, gradeForMood } from './terrain-grade.mjs';
 
 const regionalPlaceIds = new Set(regionalContext.map(place => place.id));
 const regionalSeats = new Set(['miletus-ionia', 'sardis-lydia', 'tarsus-cilicia']);
@@ -71,6 +72,7 @@ const turningMoment = find('#turning-moment');
 const endingMoment = find('#ending-moment');
 const chapterMoment = find('#chapter-moment');
 const quoteFigure = find('#map-quote');
+const sceneCaption = find('#scene-caption');
 const momentQuote = find('#moment-quote');
 const momentCite = find('#moment-cite');
 const bordersEra = find('#borders-era');
@@ -157,6 +159,8 @@ let exploring = false;
 let animation;
 let interruptAnimation;
 let openingAnchor;
+let gradeTarget;
+let gradeShift;
 let gliding = false;
 let drawFrame;
 let surface;
@@ -362,6 +366,25 @@ function drawTrail(view = viewAtLastDraw) {
   tracer.setAttribute('cy', position.y);
 }
 
+function routeObstacles(view) {
+  const boxes = [];
+  for (const leg of routeNodes) {
+    if (!leg) continue;
+    let last;
+    for (const point of leg.points.map(view.locate)) {
+      if (last && point.visible && last.visible) {
+        const steps = Math.min(60, Math.ceil(Math.hypot(point.x - last.x, point.y - last.y) / 9));
+        for (let i = 1; i <= steps; i++) {
+          const t = i / steps;
+          boxes.push(markerBounds({ x: last.x + (point.x - last.x) * t, y: last.y + (point.y - last.y) * t }, 2));
+        }
+      }
+      last = point;
+    }
+  }
+  return boxes;
+}
+
 function setupMarkers() {
   const markers = svg('g', { 'aria-label': 'Stops in order of travel' });
   const labels = svg('g', { 'aria-hidden': 'true' });
@@ -497,6 +520,7 @@ function renderStory(stop, i) {
   // The phone dock has room for the date. The card and reader add the book and season.
   phoneStage.textContent = formatStopDate({ ...stop, season: undefined });
   phonePlace.textContent = stop.name;
+  sceneCaption.textContent = captions[stop.id];
   phoneScene.setAttribute('aria-label', `Read scene for ${stop.name}`);
   timelineBook.textContent = `Book ${book} · ${formatStopDate(stop)}`;
   previousButton.disabled = i === 0;
@@ -644,7 +668,7 @@ function syncPlayButton(playing) {
 // Every beat has its own shot: widen over the incoming leg, travel, then settle.
 function flyToBeat(i, { opening = null, paced = false, onDone = () => arriveAtBeat(i) } = {}) {
   const beat = storyBeats[stops[i].id];
-  const target = beatCamera(stops[i], beat);
+  const target = beatCamera(stops[i], beat, cameraFrame());
   const leg = routeNodes[i];
   const establish = !opening && leg ? beat.approach ?? establishLeg(leg.points, target, globeScale()) : null;
   const duration = beat.duration / (paced ? Number(speedControl.value) : 1);
@@ -840,6 +864,29 @@ function loadRivers() {
   }).catch(error => console.error('River data could not load', error));
 }
 
+// Light and season change over a second instead of cutting at each stop.
+function currentGrade(mood) {
+  const target = gradeForMood(mood);
+  if (!gradeTarget || reducedMotion.matches) {
+    gradeTarget = target;
+    gradeShift = undefined;
+  } else if (gradeTarget !== target) {
+    const from = gradeShift ? blendGrades(gradeShift.from, gradeTarget, shiftProgress()) : gradeTarget;
+    gradeShift = { from, start: performance.now() };
+    gradeTarget = target;
+  }
+  if (!gradeShift) return target;
+  const progress = shiftProgress();
+  const grade = blendGrades(gradeShift.from, target, progress);
+  if (progress >= 1) gradeShift = undefined;
+  else queueDraw();
+  return grade;
+}
+
+function shiftProgress() {
+  return clamp((performance.now() - gradeShift.start) / 1100, 0, 1);
+}
+
 function draw() {
   drawFrame = undefined;
   const viewName = syncView();
@@ -848,6 +895,7 @@ function draw() {
   const storyMap = viewName === 'story';
   view.ending = viewName === 'ending';
   view.storyBeat = storyMap ? storyBeats[stops[selectedIndex].id] : viewName === 'explore' ? null : wideBeat;
+  view.crying = storyMap && !seaMoment.hidden;
   view.mood = view.storyBeat?.mood ?? 'neutral';
   if (atlasWindow.dataset.mood !== view.mood) atlasWindow.dataset.mood = view.mood;
   // The sky belongs to a tilted horizon. It gives way to night as the globe pulls back.
@@ -864,6 +912,8 @@ function draw() {
   const activeQuote = showQuoteContext ? primaryQuotes[stops[selectedIndex].id] : null;
   const showQuote = Boolean(activeQuote?.mapCallout);
   const visibleQuote = showQuote ? activeQuote : null;
+  sceneCaption.hidden = !(storyMap && arrivedStop === selectedIndex && !visibleQuote && !sceneReader.isHalfSheetOpen()
+    && chapterMoment.hidden && turningMoment.hidden && seaMoment.hidden);
   if (visibleQuote !== mapQuote) {
     mapQuote = visibleQuote;
     quoteFigure.hidden = !mapQuote;
@@ -874,7 +924,8 @@ function draw() {
     }
   }
   const projection = [view.width, view.height, view.x, view.y, view.lon, view.lat, view.radius, view.scale].join(',');
-  const surfaceKey = `${projection}|${layers.terrain}|${view.mood}|${window.devicePixelRatio}`;
+  view.grade = currentGrade(view.mood);
+  const surfaceKey = `${projection}|${layers.terrain}|${view.mood}|${gradeShift ? performance.now() : ''}|${window.devicePixelRatio}`;
   if (lastSurfaceView !== surfaceKey) {
     lastSurfaceView = surfaceKey;
     surface.draw({ ...view, terrain: layers.terrain });
@@ -908,8 +959,16 @@ function draw() {
     visibleStopIds.add(stops[index].id);
     obstacles.push(markerBounds(point, index === selectedIndex ? 12 : 7));
   }
+  if (view.crying) {
+    // The cry belongs to the water, so it follows the sea on screen.
+    const water = view.locate(blackSeaCoords);
+    const { left, right, top, bottom } = view.labelBounds;
+    const { width, height } = seaMoment.getBoundingClientRect();
+    seaMoment.style.left = `${clamp(water.x - width / 2, left, Math.max(left, right - width))}px`;
+    seaMoment.style.top = `${clamp(water.y - height * .45, top, Math.max(top, bottom - height))}px`;
+  }
   const origin = mapFrame.getBoundingClientRect();
-  for (const card of [quoteFigure, seaMoment, turningMoment, worldCard, landmarkCard]) {
+  for (const card of [quoteFigure, sceneCaption, seaMoment, turningMoment, worldCard, landmarkCard]) {
     const box = layoutBox(card, origin);
     if (box) obstacles.push(box);
   }
@@ -972,8 +1031,20 @@ function draw() {
       });
     }
   }
+  if (storyMap) {
+    const approach = routeNodes[selectedIndex]?.points.map(view.locate).filter(point => point.visible) ?? [];
+    const here = positions[selectedIndex];
+    const from = approach.toReversed().find(point => Math.hypot(point.x - here.x, point.y - here.y) > 45);
+    if (storyBeats[stops[selectedIndex].id].nameBelow) view.incomingLeg = [.5, -.87];
+    else if (from) {
+      const length = Math.hypot(from.x - here.x, from.y - here.y);
+      view.incomingLeg = [(from.x - here.x) / length, (from.y - here.y) / length];
+    }
+    view.mapBounds = { left: 8, right: view.width - 8, top: view.labelBounds.top, bottom: view.height - 8 };
+  }
   const { occupied: stopLabels } = labelRenderer.drawStops(view, positions, selectedIndex, layers, obstacles);
-  const contextObstacles = [...obstacles, ...stopLabels];
+  // Names of regions and landmarks keep off the route line itself.
+  const contextObstacles = [...obstacles, ...stopLabels, ...(layers.route && !awaitingIntro ? routeObstacles(view) : [])];
   drawHistoricalLayer.drawAdministration(view, layers, visibleStopIds, contextObstacles, contextLabels);
   labelRenderer.drawContext(view, contextObstacles, contextLabels, layers.places);
   stops.forEach((stop, i) => {
@@ -1563,7 +1634,7 @@ if (initialLocation?.type === 'stop' && indexById.has(initialLocation.id)) {
   dismissIntro();
   awaitingIntro = false;
   mode = 'free';
-  Object.assign(camera, beatCamera(stops[indexById.get(initialLocation.id)], storyBeats[initialLocation.id]));
+  Object.assign(camera, beatCamera(stops[indexById.get(initialLocation.id)], storyBeats[initialLocation.id], cameraFrame()));
 }
 syncMode();
 if (!selectFromHash({ move: false })) selectStop(0, { updateHash: false, announce: false, move: false });
