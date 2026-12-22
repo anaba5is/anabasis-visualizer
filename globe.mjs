@@ -7,9 +7,9 @@ const RADIANS = Math.PI / 180;
 const smallScreen = globalThis.matchMedia?.('(max-width: 52rem)').matches;
 const COMPACT_TEXTURE_URL = new URL('./assets/globe-physical-world-compact.webp', import.meta.url).href;
 const TEXTURE_URL = new URL('./assets/globe-physical-world.webp', import.meta.url).href;
-const REGIONAL_TEXTURE_URL = new URL('./assets/globe-physical-etopo.webp', import.meta.url).href;
+const REGIONAL_TEXTURE_URL = new URL(`./assets/globe-physical-etopo${smallScreen ? '-compact' : ''}.webp`, import.meta.url).href;
 // West, south, east, north. This is the crop in scripts/build-globe-physical.py.
-const REGIONAL_BOUNDS = [20, 25, 52, 47];
+const REGIONAL_BOUNDS = [16, 25, 62, 50];
 const DETAIL_MIN_RADIUS = 340;
 const DETAIL_FULL_RADIUS = 740;
 const DETAIL_BLEND_DEGREES = 2.2;
@@ -595,6 +595,22 @@ function createSoftwareRenderer(canvas, output) {
   };
 }
 
+// Bitmaps decode off the main thread, so a texture can arrive during a camera move.
+async function loadTexture(url, priority) {
+  const response = await fetch(url, { priority });
+  if (!response.ok) throw new Error(`${response.status} for ${url}`);
+  const blob = await response.blob();
+  try {
+    return await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'premultiply' });
+  } catch {
+    const image = new Image();
+    image.src = URL.createObjectURL(blob);
+    await image.decode();
+    URL.revokeObjectURL(image.src);
+    return image;
+  }
+}
+
 export function createGlobe(canvas) {
   let latest;
   let terrain;
@@ -631,23 +647,20 @@ export function createGlobe(canvas) {
   }
 
   function requestRegionalTexture() {
+    if (regionalRequested) return;
     regionalRequested = true;
-    const image = new Image();
-    image.fetchPriority = 'low';
-    image.decoding = 'async';
-    image.onload = () => {
+    loadTexture(REGIONAL_TEXTURE_URL, 'low').then(image => {
       regionalTerrain = image;
       hardware?.setRegionalImage(image);
       software?.setRegionalImage(image);
       if (latest) draw(latest);
-    };
-    image.src = REGIONAL_TEXTURE_URL;
+    }).catch(error => console.error('Regional terrain could not load', error));
   }
 
   function draw(camera) {
     if (!(camera.radius > 0 && camera.width > 0 && camera.height > 0)) return;
     latest = { ...camera };
-    if (!regionalRequested && needsRegionalTexture(camera)) requestRegionalTexture();
+    if (needsRegionalTexture(camera)) requestRegionalTexture();
     if (!hardware?.draw(camera)) {
       softwareRenderer()?.draw(camera);
       return;
@@ -688,5 +701,5 @@ export function createGlobe(canvas) {
     image.src = smallScreen ? COMPACT_TEXTURE_URL : TEXTURE_URL;
   });
 
-  return { draw, project, ready };
+  return { draw, project, ready, preloadDetail: requestRegionalTexture };
 }

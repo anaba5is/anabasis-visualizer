@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pillow>=11,<14", "shapely>=2.1,<3"]
 # ///
-"""Build the public-domain regional texture with `uv run scripts/build-globe-detail.py`."""
+"""Build the public-domain regional shoreline mask with `uv run scripts/build-globe-detail.py`."""
 
 import argparse
 import json
@@ -10,7 +10,6 @@ from pathlib import Path
 from shutil import copyfileobj
 from tempfile import TemporaryDirectory
 from urllib.request import urlopen
-from zipfile import ZipFile
 
 from PIL import Image, ImageDraw
 from shapely import make_valid
@@ -19,13 +18,11 @@ from shapely.geometry import box, shape
 
 ROOT = Path(__file__).resolve().parents[1]
 # These geographic bounds match the regional texture in globe.mjs.
-WEST, SOUTH, EAST, NORTH = 20, 25, 52, 47
+WEST, SOUTH, EAST, NORTH = 16, 25, 62, 50
 REGION = box(WEST, SOUTH, EAST, NORTH)
 COAST_PIXELS_PER_DEGREE = 120
 VECTOR_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson"
-RELIEF_URL = "https://naciscdn.org/naturalearth/10m/raster/SR_HR.zip"
 SOURCES = {
-    "SR_HR.zip": RELIEF_URL,
     "ne_10m_land.geojson": f"{VECTOR_URL}/ne_10m_land.geojson",
     "ne_10m_lakes.geojson": f"{VECTOR_URL}/ne_10m_lakes.geojson",
 }
@@ -71,34 +68,15 @@ def land_mask(source, size):
     return mask.resize(size, Image.Resampling.LANCZOS)
 
 
-def shaded_relief(source, temporary, size):
-    with ZipFile(source / "SR_HR.zip") as archive:
-        scale_x, _, _, scale_y, x_center, y_center = map(float, archive.read("SR_HR.tfw").split())
-        x_edge = x_center - scale_x / 2
-        y_edge = y_center - scale_y / 2
-        left, right = (round((lon - x_edge) / scale_x) for lon in (WEST, EAST))
-        top, bottom = (round((lat - y_edge) / scale_y) for lat in (NORTH, SOUTH))
-        # The official large relief raster is 21600 × 10800.
-        Image.MAX_IMAGE_PIXELS = 21600 * 10800
-        path = temporary / "SR_HR.tif"
-        with archive.open("SR_HR.tif") as raster, path.open("wb") as target:
-            copyfileobj(raster, target)
-        with Image.open(path) as raster:
-            return raster.crop((left, top, right, bottom)).convert("L").resize(size, Image.Resampling.BICUBIC)
-
-
 def download_sources(destination):
     for filename, url in SOURCES.items():
         with urlopen(url, timeout=90) as response, (destination / filename).open("wb") as file:
             copyfileobj(response, file)
 
 
-def build(source, temporary):
+def build(source):
     size = ((EAST - WEST) * COAST_PIXELS_PER_DEGREE, (NORTH - SOUTH) * COAST_PIXELS_PER_DEGREE)
-    coverage = land_mask(source, size)
-    relief = shaded_relief(source, temporary, size)
-    texture = Image.merge("RGBA", (relief, relief, relief, coverage))
-    texture.save(ROOT / "assets/globe-detail.webp", quality=87, method=6)
+    land_mask(source, size).save(ROOT / "assets/globe-shoreline.webp", lossless=True, method=6)
 
 
 if __name__ == "__main__":
@@ -110,4 +88,4 @@ if __name__ == "__main__":
         source = args.sources or temporary
         if not args.sources:
             download_sources(source)
-        build(source, temporary)
+        build(source)

@@ -15,7 +15,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
 # These pixel edges match the Natural Earth shoreline and REGIONAL_BOUNDS in globe.mjs.
-WEST, SOUTH, EAST, NORTH = 20, 25, 52, 47
+WEST, SOUTH, EAST, NORTH = 16, 25, 62, 50
 PIXELS_PER_DEGREE = 120
 STEP = 1 / PIXELS_PER_DEGREE
 HALF_STEP = STEP / 2
@@ -88,7 +88,7 @@ def hillshade(elevation, latitude):
 
 
 def make_texture(elevation, lit, shoreline):
-    alpha = np.asarray(shoreline.getchannel("A"))
+    alpha = np.asarray(shoreline.getchannel("A") if shoreline.mode == "RGBA" else shoreline.convert("L"))
     if alpha.shape != elevation.shape:
         raise ValueError("The Natural Earth shoreline needs the same grid as ETOPO")
 
@@ -106,13 +106,21 @@ def make_texture(elevation, lit, shoreline):
     return Image.fromarray(terrain, "RGBA")
 
 
+def save_compact(texture, size, name):
+    compact = texture.resize(size, Image.Resampling.LANCZOS)
+    # Keep Lanczos edge ringing inside the packed shoreline range.
+    compact.putalpha(compact.getchannel("A").point(lambda value: max(128, value)))
+    compact.save(ASSETS / name, quality=82, method=6)
+
+
 def save_region(document):
     latitude = SOUTH + HALF_STEP + np.arange(HEIGHT) * STEP
     longitude = WEST + HALF_STEP + np.arange(WIDTH) * STEP
     elevation = read_opendap_grid(document, latitude, longitude)
-    with Image.open(ASSETS / "globe-detail.webp") as shoreline:
+    with Image.open(ASSETS / "globe-shoreline.webp") as shoreline:
         texture = make_texture(elevation, hillshade(elevation, latitude[::-1]), shoreline)
-    texture.save(ASSETS / "globe-physical-etopo.webp", quality=87, method=6)
+    texture.save(ASSETS / "globe-physical-etopo.webp", quality=84, method=6)
+    save_compact(texture, (WIDTH * 2 // 3, HEIGHT * 2 // 3), "globe-physical-etopo-compact.webp")
 
 
 def resample_world(elevation, latitude, longitude, size):
@@ -141,10 +149,7 @@ def save_world(document):
         lit = np.clip(1 + 1.35 * (relief - .8), .65, 1.28)
         texture = make_texture(terrain, lit, shoreline)
     texture.save(ASSETS / "globe-physical-world.webp", quality=86, method=6)
-    compact = texture.resize((2048, 1024), Image.Resampling.LANCZOS)
-    # Keep Lanczos edge ringing inside the packed shoreline range.
-    compact.putalpha(compact.getchannel("A").point(lambda value: max(128, value)))
-    compact.save(ASSETS / "globe-physical-world-compact.webp", quality=82, method=6)
+    save_compact(texture, (2048, 1024), "globe-physical-world-compact.webp")
 
 
 if __name__ == "__main__":
