@@ -670,7 +670,7 @@ function arriveAtBeat(index, includeChapter = true) {
   const firstArrival = arrivedStop !== index;
   arrivedStop = index;
   const stop = stops[index];
-  const chapter = includeChapter && firstArrival && startsAct(stops, index) ? journeyChapters[stop.phase] : null;
+  const chapter = includeChapter && firstArrival && !readerDialog.open && startsAct(stops, index) ? journeyChapters[stop.phase] : null;
   moments.arrive(stop, chapter, document.activeElement);
 }
 
@@ -850,6 +850,9 @@ function draw() {
   view.storyBeat = storyMap ? storyBeats[stops[selectedIndex].id] : viewName === 'explore' ? null : wideBeat;
   view.mood = view.storyBeat?.mood ?? 'neutral';
   if (atlasWindow.dataset.mood !== view.mood) atlasWindow.dataset.mood = view.mood;
+  // The sky belongs to a tilted horizon. It gives way to night as the globe pulls back.
+  const sky = view.tilt ? `${Math.round(clamp((view.scale - .6) / .5, 0, 1) * 100)}%` : '0%';
+  if (mapFrame.style.getPropertyValue('--sky') !== sky) mapFrame.style.setProperty('--sky', sky);
   atlasWindow.classList.toggle('route-overview', viewName === 'explore' && !worldFocus && mode === 'route' && view.scale >= .75);
   const exploringRoute = viewName === 'explore' && !personFocus && !worldFocus && !administrativeFocus && routeDebate.hidden
     && mode !== 'globe' && view.scale >= .65;

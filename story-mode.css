@@ -86,8 +86,12 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
 
 /* Sky behind the tilted horizon */
 
-:is([data-view="story"], [data-view="ending"]) .map-frame {
-  background: linear-gradient(#0f2430, #28505c 14%, #7fa3a0 30%, #c9c3a4 44%);
+[data-view="story"] .map-frame {
+  background: linear-gradient(
+    color-mix(in srgb, #0f2430 var(--sky, 0%), var(--map-night)),
+    color-mix(in srgb, #28505c var(--sky, 0%), var(--map-night)) 14%,
+    color-mix(in srgb, #7fa3a0 var(--sky, 0%), var(--map-night)) 34%
+  );
 }
 
 /* Scene card */
@@ -332,6 +336,9 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
     transform: translateX(-50%);
   }
   :is(.sea-moment, .turning-moment), [data-view="story"] .map-quote { bottom: calc(var(--phone-tools-floor) + 3.4rem); }
+  .atlas-window:has(#timeline[data-stations-expanded="true"]) { --phone-dock-height: 11.9rem; }
+  #timeline[data-stations-expanded="true"] .phone-place { -webkit-line-clamp: 1; }
+  #timeline[data-stations-expanded="true"] :is(.phone-thumb, .phone-read) { display: none; }
   .ending-moment {
     inset: calc(var(--atlas-top) + var(--atlas-header) + .5rem) var(--atlas-right) auto;
     width: auto;
@@ -343,6 +350,7 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
   /* A second line would push the slider over the playback buttons. */
   .phone-place { -webkit-line-clamp: 1; }
   .phone-journey .story-nav button { min-height: 2.75rem; }
+  #stations-toggle[aria-expanded="true"] .stations-label { display: none; }
   .atlas-window { --phone-dock-height: 8.7rem; }
   .atlas-window:has(#timeline[data-stations-expanded="true"]) { --phone-dock-height: 12.8rem; }
   .ending-moment { left: auto; width: min(16rem, 47vw); }
