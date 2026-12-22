@@ -238,3 +238,6 @@ button.route-timeline__book { cursor: pointer; }
   #stop-timeline .route-timeline__stop { min-height: 2.48rem; padding-bottom: .17rem; }
   #stop-timeline .route-timeline__range { height: 2rem; }
 }
+
+/* Act names replace the book buttons in the story. */
+.route-timeline__acts { display: none; }

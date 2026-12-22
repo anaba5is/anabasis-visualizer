@@ -1,0 +1,378 @@
+/* Story view. The body's data-view is opening, story, ending, or explore.
+   Explore keeps the atlas styles in the other files. */
+
+/* Opening: a title over the turning globe */
+
+[data-view="opening"] :is(.timeline-panel, .map-toolbar, .map-reference, .story-panel, .route-controls, #map-help),
+[data-view="opening"] .site-nav { display: none; }
+[data-view="opening"] .map-frame { cursor: default; }
+[data-view="opening"] .map-panel::after {
+  position: fixed;
+  z-index: 2;
+  inset: 36% 0 0;
+  background: linear-gradient(transparent, #111f1e 95%);
+  content: '';
+  pointer-events: none;
+}
+[data-view="opening"] .journey-intro {
+  inset: auto 0 clamp(1.4rem, 10dvh, 6rem);
+  width: min(92vw, 52rem);
+  margin: auto;
+  transform: none;
+  text-align: center;
+}
+.journey-intro .intro-period { margin-bottom: .62rem; }
+.journey-intro h2 { font-size: clamp(2.35rem, 5.5vw, 5.5rem); line-height: .96; letter-spacing: -.035em; }
+.journey-intro .intro-lead { margin: .8rem auto .9rem; text-wrap: balance; }
+.journey-intro .intro-actions { justify-content: center; }
+.journey-intro .intro-actions button { min-height: 2.75rem; }
+@media (max-height: 36rem) {
+  [data-view="opening"] .journey-intro { bottom: max(1.15rem, env(safe-area-inset-bottom)); }
+  .journey-intro h2 { font-size: clamp(1.75rem, 8dvh, 3.4rem); }
+  .journey-intro .intro-lead { margin-block: .48rem .6rem; font-size: .84rem; }
+}
+
+/* Controls that belong to Explore */
+
+[data-view="story"] :is(.route-controls, .map-reference, #view-route, #view-globe, .site-nav, .explore-note),
+[data-view="ending"] :is(.route-controls, .map-reference, .site-nav, .story-panel) { display: none; }
+body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
+[data-view="story"] .layer-menu label:has(:is([data-layer="borders"], [data-layer="worldSites"], [data-layer="administration"], [data-layer="context"])) { display: none; }
+#view-switch { color: var(--glass-gold); }
+
+/* Route: gold to Cunaxa, silver afterward */
+
+:is([data-view="story"], [data-view="ending"]) :is(.route-path, .route-progress, .route-tracer) { --route-ink: #f3c988; }
+:is([data-view="story"], [data-view="ending"]) [data-tone="retreat"]:is(.route-path, .route-progress, .route-tracer) { --route-ink: #dff0f7; }
+:is([data-view="story"], [data-view="ending"]) .route-arrow { display: none; }
+:is([data-view="story"], [data-view="ending"]) .route-path { stroke: var(--route-ink); filter: none; }
+[data-view="story"] .route-shadow { stroke-width: 3.6px; opacity: .42; }
+[data-view="story"] .route-path.traversed { stroke-width: 2px; opacity: .86; }
+[data-view="story"] .route-path.current { stroke-width: 1.9px; opacity: .26; }
+[data-view="story"] .route-path.future { stroke-width: 1.2px; opacity: .2; }
+[data-view="story"] .route-shadow:has(+ .route-path.future) { opacity: 0; }
+/* The first silver leg shows at Cunaxa, where the way out begins. */
+[data-view="story"] [data-stop="cunaxa"] .route-path.future[data-leg="great-zab"] { stroke-width: 2.35px; opacity: .78; }
+[data-view="story"] .route-progress {
+  stroke: var(--route-ink);
+  stroke-width: 3.5px;
+  filter: drop-shadow(0 0 3px var(--route-ink));
+}
+[data-view="story"] :is([data-stop="mespila"], [data-stop="trapezus"]) .route-progress { stroke-width: 4.4px; }
+[data-view="story"] .route-tracer {
+  fill: #fff5e3;
+  stroke: var(--route-ink);
+  filter: drop-shadow(0 0 6px var(--route-ink));
+}
+[data-view="ending"] .route-path { stroke-width: 2.8px; opacity: .98; }
+[data-view="ending"] .route-shadow { opacity: .55; }
+[data-view="ending"] :is(.route-tracer, .route-progress) { display: none; }
+[data-view="ending"] #globe-canvas { filter: brightness(.8); }
+
+/* Pins and the single polity a beat may show */
+
+:is([data-view="story"], [data-view="ending"]) .map-marker .current-ring { fill: none; stroke: #fff1c8; }
+:is([data-view="story"], [data-view="ending"]) .map-marker.selected .point { fill: #f3c988; stroke: #fff5d6; }
+[data-view="story"] .map-marker:not(.selected) .point { opacity: .58; }
+[data-view="story"] .map-marker:not(.selected, .visited) .point { opacity: .36; }
+[data-view="story"] .map-marker:is(:hover, :focus-visible) .point { opacity: 1; }
+:is([data-view="story"], [data-view="ending"]) .historical-layer .polity-fill { fill-opacity: .12; }
+:is([data-view="story"], [data-view="ending"]) .historical-layer .polity-casing { display: none; }
+:is([data-view="story"], [data-view="ending"]) .historical-layer .polity-outline {
+  stroke: var(--polity-border);
+  stroke-width: .8px;
+  opacity: .55;
+}
+
+/* Scene card */
+
+.scene-card { position: relative; }
+.scene-card .scene { position: relative; isolation: isolate; }
+.scene-card .scene:not([data-loaded])::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--scene-placeholder) center / cover;
+  filter: blur(8px);
+  transform: scale(1.12);
+  content: '';
+}
+.scene-card .scene:not([data-loaded]) img { opacity: 0; }
+.scene-card.leaving { position: absolute; z-index: 1; inset: 0; background: inherit; pointer-events: none; }
+.story-facts { margin: .3rem 0 0; color: #6b5742; font-size: .72rem; line-height: 1.42; }
+.story-facts span { display: block; }
+.story-facts a { color: inherit; text-underline-offset: .16em; white-space: nowrap; }
+
+@media (min-width: 52.01rem) and (min-height: 30.01rem), (min-width: 70.01rem) {
+  .scene-card { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
+
+  [data-view="story"] .scene-card .scene {
+    order: -1;
+    margin: 0;
+    border-radius: 0;
+    mask-image: linear-gradient(#000 84%, transparent);
+  }
+  [data-view="story"] .scene-card .story-copy { padding: .3rem 1rem 0; }
+  [data-view="story"] .scene-card .stop-summary { padding-block: .45rem 2.6rem; }
+  [data-view="story"] .story-dismiss { background: rgb(250 244 233 / .82); }
+}
+
+/* One-row itinerary on wide screens. The scrubber is the line. */
+
+@media (min-width: 52.01rem) and (min-height: 30.01rem), (min-width: 70.01rem) {
+  [data-view="story"] {
+    --atlas-timeline: 4.9rem;
+    --atlas-above-dock: calc(var(--atlas-bottom) + var(--atlas-timeline) + var(--atlas-gap));
+    --map-toolbar-bottom: var(--atlas-above-dock);
+  }
+  [data-view="story"] .timeline-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: .72rem;
+    padding: .28rem .65rem;
+  }
+  [data-view="story"] .timeline-panel .timeline-header { margin: 0; }
+  [data-view="story"] .timeline-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  [data-view="story"] .route-timeline { display: grid; }
+  [data-view="story"] :is(.route-timeline__viewport, .route-timeline__scrubber) { grid-area: 1 / 1; }
+  [data-view="story"] .route-timeline__books { display: none; }
+  [data-view="story"] .route-timeline__acts {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    height: 1.1rem;
+    color: #cfc3ad;
+    font-size: .68rem;
+    font-weight: 620;
+    line-height: 1.1rem;
+    text-align: center;
+  }
+  [data-view="story"] .route-timeline__act.is-current { color: var(--glass-gold); }
+  [data-view="story"] .route-timeline__entry { --timeline-phase: #dff0f7 !important; }
+  [data-view="story"] .route-timeline__entry[data-phase="March inland"] { --timeline-phase: #f3c988 !important; }
+  [data-view="story"] .timeline-panel .route-timeline__stop {
+    z-index: 3;
+    min-height: 2.72rem;
+    pointer-events: none;
+  }
+  [data-view="story"] .route-timeline__stop :is(.route-timeline__dot, .route-timeline__name) { pointer-events: auto; }
+  [data-view="story"] .route-timeline__dot::before { position: absolute; inset: -.34rem; content: ''; }
+  [data-view="story"] .route-timeline__stop::after { content: none; }
+  [data-view="story"] .route-timeline__name {
+    margin-top: calc(var(--station-axis) + .5rem);
+    overflow-wrap: normal;
+  }
+  [data-view="story"] .route-timeline__stop:not([aria-current], :focus-visible, :hover) .route-timeline__name { color: #b9b19f; }
+  [data-view="story"] .route-timeline__scrubber {
+    z-index: 2;
+    display: block;
+    align-self: start;
+    margin: .97rem calc(100% / var(--timeline-count) / 2 - .1rem) 0;
+    padding: 0;
+  }
+  [data-view="story"] .route-timeline__scrubber > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-view="story"] .timeline-panel .route-timeline__range { --scrubber-track: transparent; height: 1.5rem; }
+}
+
+@media (min-width: 52.01rem) and (max-width: 70rem) and (min-height: 30.01rem) {
+  [data-view="story"] .timeline-panel { gap: .4rem; padding-inline: .45rem; }
+  [data-view="story"] .timeline-panel .story-nav button { padding-inline: .35rem; }
+  [data-view="story"] .timeline-panel .story-nav .timeline-step { min-width: 1.75rem; }
+  [data-view="story"] .timeline-panel .route-timeline__stop { padding-inline: 0; }
+  [data-view="story"] .route-timeline__name { font-size: .55rem; letter-spacing: -.01em; }
+}
+
+/* Set pieces */
+
+.sea-moment, .turning-moment {
+  position: fixed;
+  z-index: 2;
+  left: var(--atlas-left);
+  bottom: calc(var(--map-toolbar-bottom, var(--atlas-above-dock)) + 3.3rem);
+  max-width: min(36rem, 85vw);
+  margin: 0;
+  padding: .5rem 1.6rem .55rem .8rem;
+  border-inline-start: 1px solid #e2c78f;
+  background: linear-gradient(90deg, rgb(20 40 37 / .94), rgb(20 40 37 / .7) 78%, transparent);
+  color: #fff1d1;
+  pointer-events: none;
+}
+body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment) { display: none; }
+.sea-moment blockquote { margin: 0; font: italic 400 clamp(1.75rem, 4vw, 3.9rem)/1.06 var(--display); }
+.sea-moment figcaption, .turning-moment :is(span, cite) { display: block; font: .78rem/1.42 var(--body); }
+.sea-moment cite, .turning-moment cite { display: block; color: #d9c6a8; font-size: .67rem; font-style: normal; }
+.turning-moment { border-color: #c1d5d8; }
+.turning-moment strong { display: block; font: 400 clamp(1.5rem, 3.3vw, 3rem)/1.08 var(--display); }
+.sea-glint { opacity: 0; pointer-events: none; }
+.sea-reveal .story-panel .scene { opacity: .4; }
+
+[data-view="story"] .map-quote {
+  bottom: calc(var(--map-toolbar-bottom, var(--atlas-above-dock)) + 3.3rem);
+  max-width: min(27rem, 85vw);
+}
+@media (min-width: 52.01rem) and (min-height: 30.01rem), (min-width: 70.01rem) {
+  [data-view="story"] .map-quote blockquote { font-size: clamp(1rem, 1.35vw, 1.25rem); }
+}
+
+.chapter-moment {
+  position: fixed;
+  z-index: 7;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: radial-gradient(ellipse, rgb(20 35 29 / .95), rgb(20 35 29 / .55));
+  color: #f8efda;
+  text-align: center;
+  pointer-events: none;
+}
+.chapter-moment[hidden] { display: none; }
+.chapter-caption p, .ending-moment > p {
+  margin: 0;
+  color: #ebcc9b;
+  font: 650 .69rem/1.2 var(--body);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.chapter-caption h2 {
+  margin: .28rem 0 .8rem;
+  font: 400 clamp(2.1rem, 5vw, 5.15rem)/.98 var(--display);
+  text-wrap: balance;
+}
+.chapter-caption button, .ending-moment button {
+  min-height: 2.75rem;
+  padding: .25rem .85rem;
+  border: 1px solid rgb(235 207 157 / .5);
+  border-radius: .55rem;
+  background: #233833;
+  color: #fff2d7;
+  font: 620 .76rem/1 var(--body);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.chapter-caption button:focus-visible, .ending-moment button:focus-visible { outline-color: var(--glass-focus); }
+
+.ending-moment {
+  position: fixed;
+  z-index: 4;
+  inset: calc(var(--atlas-top) + var(--atlas-header) + .8rem) var(--atlas-right) auto auto;
+  width: min(25rem, calc(100vw - var(--atlas-left) - var(--atlas-right)));
+  padding: .95rem 1.1rem 1.05rem;
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius);
+  background: var(--glass-raised);
+  box-shadow: var(--glass-rim), var(--glass-depth);
+  backdrop-filter: var(--glass-filter);
+  color: #f8efda;
+  opacity: 0;
+  visibility: hidden;
+}
+.ending-moment.ready { opacity: 1; visibility: visible; }
+.ending-moment h2 { margin: .25rem 0; font: 400 clamp(1.62rem, 3vw, 2.7rem)/1.06 var(--display); }
+.ending-moment dl { display: flex; gap: 1.4rem; margin: .8rem 0; }
+.ending-moment dt { color: #e1cdad; font-size: .68rem; }
+.ending-moment dd { margin: 0; font-size: .98rem; }
+[data-view="ending"]:has(.ending-moment.ready) :is(.timeline-panel, .map-toolbar) { visibility: hidden; }
+
+/* Phones */
+
+@media (max-width: 52rem), (max-width: 70rem) and (max-height: 30rem) {
+  .phone-scene { position: relative; touch-action: none; }
+  [data-view="story"] .phone-scene::before {
+    position: absolute;
+    top: -.1rem;
+    left: 50%;
+    width: 1.5rem;
+    height: 2px;
+    border-radius: 1rem;
+    background: rgb(227 203 162 / .5);
+    content: '';
+    transform: translateX(-50%);
+  }
+  :is(.sea-moment, .turning-moment), [data-view="story"] .map-quote { bottom: calc(var(--phone-tools-floor) + 3.4rem); }
+  .ending-moment {
+    inset: calc(var(--atlas-top) + var(--atlas-header) + .5rem) var(--atlas-right) auto;
+    width: auto;
+  }
+  .map-frame .map-mode button { min-width: 2.75rem; }
+}
+@media (min-width: 26.75rem) and (max-width: 70rem) and (max-height: 28rem) {
+  [data-view="opening"] .map-panel::after { inset-block-start: 48%; }
+  .ending-moment { left: auto; width: min(16rem, 47vw); }
+  .ending-moment dl { margin-block: .5rem; }
+  .sea-moment, .turning-moment, [data-view="story"] .map-quote {
+    inset: calc(var(--atlas-top) + var(--atlas-header) + .5rem) var(--atlas-right) auto auto;
+    width: min(17rem, 47vw);
+    max-width: none;
+  }
+  .sea-moment blockquote { text-wrap: balance; }
+  .sea-reveal :is(.timeline-panel, .map-mode, .map-controls):not(:hover, :has(:focus-visible)) { opacity: .4; }
+}
+
+/* Motion */
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene-card { animation: card-in .28s cubic-bezier(.2, .8, .2, 1) both; }
+  .scene-card.leaving { animation: card-out .28s cubic-bezier(.2, .8, .2, 1) both; }
+  .scene-card .scene img { transition: opacity .24s ease; }
+  [data-view="story"] .is-playing .scene-card:not(.leaving) .scene img { animation: scene-drift 8s ease-out both; }
+  [data-view="story"] .map-marker.selected .current-ring { animation: stop-ring 2.8s ease-out infinite; }
+  .chapter-moment { animation: chapter-beat 1.5s cubic-bezier(.2, .8, .2, 1) both; }
+  .turning-moment, .sea-moment, [data-view="story"] .map-quote { animation: card-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+  .sea-reveal .sea-glint { animation: sea-break 3.8s cubic-bezier(.2, .8, .2, 1) both; }
+  .ending-moment { transition: opacity .28s ease; }
+  .atlas-window[data-mood="winter"] .map-frame::after {
+    position: absolute;
+    z-index: 0;
+    inset: -4rem 0 0;
+    border: 0;
+    background-image:
+      radial-gradient(circle, rgb(240 248 255 / .8) 0 1.3px, transparent 2.2px),
+      radial-gradient(circle, rgb(240 248 255 / .5) 0 1px, transparent 1.9px),
+      radial-gradient(circle, rgb(240 248 255 / .4) 0 .8px, transparent 1.6px);
+    background-position: 0 0, 60px 90px, 130px 30px;
+    background-size: 210px 230px, 150px 170px, 110px 130px;
+    mask-image: radial-gradient(ellipse at 42% 45%, #000 12%, transparent 62%);
+    content: '';
+    pointer-events: none;
+    animation: mountain-snow 9s linear infinite;
+  }
+  @keyframes card-in { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes card-out { to { opacity: 0; } }
+  @keyframes scene-drift { to { transform: scale(1.026); } }
+  @keyframes stop-ring {
+    from { r: 7px; opacity: .85; }
+    to { r: 13px; opacity: .2; }
+  }
+  @keyframes chapter-beat {
+    0%, 100% { opacity: 0; }
+    19%, 81% { opacity: 1; }
+  }
+  @keyframes sea-break {
+    0% { opacity: 0; transform: translateY(-48px); }
+    35% { opacity: .9; }
+    75% { opacity: .4; transform: translateY(12px); }
+    100% { opacity: 0; transform: translateY(16px); }
+  }
+  @keyframes mountain-snow {
+    to { background-position: 40px 230px, 90px 260px, 150px 160px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-view="story"] .route-tracer { display: none; }
+  [data-view="story"] .route-progress { filter: none; }
+}

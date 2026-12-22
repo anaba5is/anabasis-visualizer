@@ -1071,11 +1071,10 @@ details[open] > .reader-note-summary .reader-note-caret::before { content: '▾'
 }
 
 @media (min-width: 52.01rem) and (min-height: 35.01rem) {
-  .atlas-section:has(.journey-opening) #phase-controls,
   .journey-opening .map-reference .map-key { display: none; }
 }
 @media (max-width: 52rem), (max-height: 35rem) {
-  .journey-intro, #map-help { display: none; }
+  #map-help { display: none; }
 }
 @media (min-width: 52.01rem) and (min-height: 35.01rem) and (max-height: 44rem) {
   .journey-intro { left: 4.4vw; width: min(39vw, 30rem); }
@@ -1407,28 +1406,6 @@ details[open] > .reader-note-summary .reader-note-caret::before { content: '▾'
   #stations-toggle .stations-label { display: none; }
 }
 
-.phone-intro { display: none; }
-
-@media (max-width: 52rem), (max-width: 70rem) and (max-height: 30rem) {
-  .journey-opening .phone-scene { display: none; }
-  .journey-opening .phone-intro {
-    display: grid;
-    align-content: center;
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 2.8rem;
-    padding: .18rem .4rem;
-    border: 0;
-    border-radius: .45rem;
-    background: var(--glass-hover);
-    text-align: left;
-    color: var(--atlas-light);
-    cursor: pointer;
-  }
-  .phone-intro span:first-child { font-weight: 700; font-size: .76rem; }
-  .phone-intro span + span { font-size: .63rem; color: #ead7b6; line-height: 1.2; }
-}
-
 /* Both desktop scene states reserve the same area of the map. */
 @media (min-width: 52.01rem) and (min-height: 30.01rem), (min-width: 70.01rem) {
   .story-panel {
@@ -1694,10 +1671,10 @@ details[open] > .reader-note-summary .reader-note-caret::before { content: '▾'
   }
 }
 
-.story-map .route-path:not(.traversed) { opacity: .30; }
-.story-map .route-shadow:has(+ .route-path:not(.traversed)) { opacity: .26; }
+.route-overview .route-path:not(.traversed) { opacity: .30; }
+.route-overview .route-shadow:has(+ .route-path:not(.traversed)) { opacity: .26; }
 
-.sea-moment {
+.map-quote {
   position: fixed;
   z-index: 2;
   left: var(--atlas-left);
@@ -1712,27 +1689,27 @@ details[open] > .reader-note-summary .reader-note-caret::before { content: '▾'
   backdrop-filter: blur(8px);
   pointer-events: none;
 }
-.sea-moment blockquote {
+.map-quote blockquote {
   margin: 0;
   font: 400 clamp(.82rem, 1.04vw, .96rem)/1.38 var(--display);
   text-wrap: pretty;
 }
-.sea-moment.is-short blockquote {
+.map-quote.is-short blockquote {
   font: 400 clamp(1.06rem, 1.55vw, 1.42rem)/1.22 var(--display);
 }
-.sea-moment figcaption {
+.map-quote figcaption {
   margin-top: .16rem;
   color: #e9d2a8;
   font-size: .64rem;
 }
 @media (max-width: 52rem), (max-width: 70rem) and (max-height: 30rem) {
-  .sea-moment {
+  .map-quote {
     bottom: calc(var(--phone-tools-floor) + 3.15rem);
     max-width: calc(100vw - 1.5rem);
   }
 }
 @media (max-height: 30rem) {
-  .sea-moment { display: none; }
+  .map-quote { display: none; }
 }
 
 /* Museum mounts, elevation profile, landmarks and sheet co-viewing */
