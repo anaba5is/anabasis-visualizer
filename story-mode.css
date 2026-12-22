@@ -72,7 +72,7 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
 
 /* Silver needs a dark edge against snow. */
 [data-view="story"] [data-mood="winter"] .route-progress[data-tone="retreat"] { filter: drop-shadow(0 0 1.5px #17344f) drop-shadow(0 0 3px #17344f); }
-[data-view="story"] [data-mood="winter"] .route-shadow:has(+ .route-path:not(.future)) { stroke: #17344f; stroke-width: 6px; opacity: .8; }
+[data-view="story"] [data-mood="winter"] .route-shadow:has(+ .route-path[data-tone="retreat"]:not(.future)) { stroke: #17344f; stroke-width: 6px; opacity: .8; }
 
 /* Pins and the single polity a beat may show */
 
@@ -252,8 +252,8 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
 }
 .scene-caption { display: none; }
 body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment) { display: none; }
-.turning-moment :is(span, cite), .sea-moment figcaption { display: block; font: .8rem/1.42 var(--body); }
-.turning-moment cite, .sea-moment cite { display: block; color: #d9c6a8; font-size: .68rem; font-style: normal; }
+.turning-moment :is(span, cite) { display: block; font: .8rem/1.42 var(--body); }
+.turning-moment cite { display: block; color: #d9c6a8; font-size: .68rem; font-style: normal; }
 .turning-moment strong { display: block; font: 400 clamp(1.6rem, 3.5vw, 3.2rem)/1.06 var(--display); }
 [data-view="story"] .map-quote { max-width: min(30rem, 92vw); }
 
@@ -270,7 +270,6 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
   pointer-events: none;
 }
 .sea-moment blockquote { margin: 0; font: italic 400 clamp(2.3rem, 5.6vw, 5.6rem)/1 var(--display); letter-spacing: -.01em; }
-.sea-moment figcaption { margin-top: .45rem; }
 .sea-glint { opacity: 0; pointer-events: none; }
 .sea-reveal .story-panel .scene { opacity: .4; }
 @media (min-width: 52.01rem) and (min-height: 30.01rem), (min-width: 70.01rem) {
@@ -398,7 +397,6 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
   [data-view="story"] .scene-caption:not([hidden]), [data-view="story"] .map-quote blockquote { font-size: .8rem; }
   [data-view="story"] .map-quote:not([hidden]) { display: block; }
   .sea-moment blockquote { font-size: 1.6rem; }
-  .sea-moment figcaption { margin-top: .1rem; }
   .journey-intro .intro-period { display: none; }
   .phone-place { font-size: 1.02rem; }
   .sea-reveal :is(.timeline-panel, .map-mode, .map-controls):not(:hover, :has(:focus-visible)) { opacity: .4; }

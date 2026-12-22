@@ -8,7 +8,7 @@ import { makeTimeline } from './timeline.mjs?v=story-mode';
 import { createPlayback } from './playback.mjs?v=story-mode';
 import { addHistoricalLayer } from './historical-layer.mjs?v=story-mode';
 import { historicalSources, politicalRegions } from './historical-data.mjs?v=people-atlas';
-import { createAdministrationPanel } from './administration-panel.mjs?v=scholarly';
+import { createAdministrationPanel } from './administration-panel.mjs?v=story-mode';
 import { createMapLabels, pointLabelOffsets } from './map-labels.mjs?v=story-mode';
 import { boxesOverlap, markerBounds } from './label-geometry.mjs?v=scholarly';
 import { connectPopover } from './popover.mjs?v=atlas-controls';
@@ -751,7 +751,7 @@ function setExploring(next) {
   moments.hideEnding();
   moments.reset();
   if (exploring) {
-    setBeatProgress(0);
+    playback.reset(beatDuration());
     timeline.select(selectedIndex);
   }
   syncView();
@@ -917,10 +917,11 @@ function draw() {
   atlasWindow.classList.toggle('route-overview', viewName === 'explore' && !worldFocus && mode === 'route' && view.scale >= .75);
   const exploringRoute = viewName === 'explore' && !personFocus && !worldFocus && !administrativeFocus && routeDebate.hidden
     && mode !== 'globe' && view.scale >= .65;
-  // In the story, a quote waits for the camera and the chapter card. A stop with its own set piece shows that instead.
+  // In the story, a quote waits for the camera and the chapter card. A turning point takes its place.
+  // At Mount Theches it arrives with the cry and carries the translation and passage.
   const { id: stopId } = stops[selectedIndex];
   const storyQuote = storyMap && arrivedStop === selectedIndex && chapterMoment.hidden
-    && !turningPoints[stopId] && stopId !== 'mount-theches';
+    && !turningPoints[stopId] && (stopId !== 'mount-theches' || view.crying);
   const showQuoteContext = !sceneReader.isHalfSheetOpen() && (exploringRoute || storyQuote);
   const activeQuote = showQuoteContext ? primaryQuotes[stops[selectedIndex].id] : null;
   const showQuote = Boolean(activeQuote?.mapCallout);
@@ -979,6 +980,7 @@ function draw() {
     const { width, height } = seaMoment.getBoundingClientRect();
     seaMoment.style.left = `${clamp(water.x - width / 2, left, Math.max(left, right - width))}px`;
     seaMoment.style.top = `${clamp(water.y - height * .45, top, Math.max(top, bottom - height))}px`;
+    view.cryBox = layoutBox(seaMoment, mapFrame.getBoundingClientRect());
   }
   const origin = mapFrame.getBoundingClientRect();
   for (const card of [quoteFigure, sceneCaption, seaMoment, turningMoment, worldCard, landmarkCard]) {
@@ -1047,7 +1049,7 @@ function draw() {
   if (storyMap) {
     const approach = routeNodes[selectedIndex]?.points.map(view.locate).filter(point => point.visible) ?? [];
     const here = positions[selectedIndex];
-    const from = approach.toReversed().find(point => Math.hypot(point.x - here.x, point.y - here.y) > 45);
+    const from = approach.findLast(point => Math.hypot(point.x - here.x, point.y - here.y) > 45);
     if (storyBeats[stops[selectedIndex].id].nameBelow) view.incomingLeg = [.5, -.87];
     else if (from) {
       const length = Math.hypot(from.x - here.x, from.y - here.y);
@@ -1056,9 +1058,10 @@ function draw() {
     view.mapBounds = { left: 8, right: view.width - 8, top: view.labelBounds.top, bottom: view.height - 8 };
   }
   const { occupied: stopLabels } = labelRenderer.drawStops(view, positions, selectedIndex, layers, obstacles);
-  // Names of regions and landmarks keep off the route line itself.
-  const contextObstacles = [...obstacles, ...stopLabels, ...(layers.route && !awaitingIntro ? routeObstacles(view) : [])];
+  const contextObstacles = [...obstacles, ...stopLabels];
   drawHistoricalLayer.drawAdministration(view, layers, visibleStopIds, contextObstacles, contextLabels);
+  // Names keep off the route line. Symbols such as Celaenae's sit on it.
+  if (layers.route && !awaitingIntro) contextObstacles.push(...routeObstacles(view));
   labelRenderer.drawContext(view, contextObstacles, contextLabels, layers.places);
   stops.forEach((stop, i) => {
     const { x, y, visible } = positions[i];
@@ -1645,7 +1648,8 @@ const moments = connectStoryMoments(atlasWindow, reducedMotion, () => {
     if (announcement.textContent !== message) announcement.textContent = message;
   },
   interruptEnding: stopCameraAnimation,
-  yieldEscape: () => !landmarkCard.hidden || !worldCard.hidden || timelinePanel.dataset.stationsExpanded === 'true',
+  yieldEscape: () => !landmarkCard.hidden || !worldCard.hidden
+    || (timelinePanel.dataset.stationsExpanded === 'true' && timelinePanel.contains(document.activeElement)),
 });
 const initialLocation = readAtlasLocation(location.hash);
 if (initialLocation?.type === 'stop' && indexById.has(initialLocation.id)) {

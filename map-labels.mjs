@@ -105,8 +105,12 @@ export function createMapLabels(stops, stopNodes, places, stopLayouts) {
       const preferred = [layout.dx ?? 0, layout.dy ?? -19, layout.anchor ?? 'middle'];
       const offsets = beat && isSelected && view.incomingLeg ? awayFromLeg(stopOffsets, view.incomingLeg) : [preferred, ...stopOffsets];
       let label = place(view, { node, point, offsets, respectLimb: !isSelected }, occupied);
-      // The current stop is named unless the cry covers it, even where a small map leaves no clear space.
-      if (!label && isSelected && !view.crying) label = place({ ...view, labelBounds: view.mapBounds ?? view.labelBounds }, { node, point, offsets, respectLimb: false }, []);
+      // The current stop is always named, even where a small map leaves no clear space.
+      if (!label && isSelected) {
+        const bounds = view.mapBounds ?? view.labelBounds;
+        label = place({ ...view, labelBounds: bounds }, { node, point, offsets, respectLimb: false }, view.cryBox ? [view.cryBox] : []);
+        if (label) occupied.push(label);
+      }
       if (!label) node.setAttribute('visibility', 'hidden');
       if (isSelected) selectedBox = label;
     }

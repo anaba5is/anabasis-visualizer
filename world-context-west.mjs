@@ -3,6 +3,7 @@
 export const westPolities = {
   Carthage: {
     name: 'Carthaginian sphere',
+    shortLabel: 'Punic sphere',
     group: 'africa',
     coords: [6.8, 34.4],
     note: 'The shading generalizes a Punic sphere of influence. The Sicilian peace of 405 BCE distinguished territory, tribute and communities that governed themselves.',
