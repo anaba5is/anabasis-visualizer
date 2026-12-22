@@ -80,7 +80,7 @@ export const stopMetrics = {
     elevationM: 100,
     terrain: 'Caicus valley (~100 m)',
     plottedKm: 4372,
-    muster: 'About 6,000 enter Thibron’s force',
+    muster: 'Xenophon speaks of 6,000 men',
     musterCite: '7.7.23',
   },
 };
