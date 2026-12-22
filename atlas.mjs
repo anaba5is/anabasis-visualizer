@@ -494,8 +494,8 @@ function renderStory(stop, i) {
   }
 
   phoneThumb.src = `./assets/previews/thumb-${scene.file}`;
-  // The phone dock has room for the year. The card and reader give the season.
-  phoneStage.textContent = `Book ${book} · ${formatStopDate({ ...stop, season: undefined })}`;
+  // The phone dock has room for the date. The card and reader add the book and season.
+  phoneStage.textContent = formatStopDate({ ...stop, season: undefined });
   phonePlace.textContent = stop.name;
   phoneScene.setAttribute('aria-label', `Read scene for ${stop.name}`);
   timelineBook.textContent = `Book ${book} · ${formatStopDate(stop)}`;

@@ -336,10 +336,15 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
     inset: calc(var(--atlas-top) + var(--atlas-header) + .5rem) var(--atlas-right) auto;
     width: auto;
   }
-  .map-frame .map-mode button { min-width: 2.75rem; }
+  .map-frame .map-mode button, .phone-journey .story-nav button { min-width: 2.75rem; }
 }
 @media (min-width: 26.75rem) and (max-width: 70rem) and (max-height: 28rem) {
   [data-view="opening"] .map-panel::after { inset-block-start: 48%; }
+  /* A second line would push the slider over the playback buttons. */
+  .phone-place { -webkit-line-clamp: 1; }
+  .phone-journey .story-nav button { min-height: 2.75rem; }
+  .atlas-window { --phone-dock-height: 8.7rem; }
+  .atlas-window:has(#timeline[data-stations-expanded="true"]) { --phone-dock-height: 12.8rem; }
   .ending-moment { left: auto; width: min(16rem, 47vw); }
   .ending-moment dl { margin-block: .5rem; }
   .sea-moment, .turning-moment, [data-view="story"] .map-quote {
