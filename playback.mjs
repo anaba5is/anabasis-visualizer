@@ -101,5 +101,15 @@ export function createPlayback({
     onProgress(0);
   }
 
-  return { play, pause, reset, setDuration, isPlaying, getProgress };
+  function seek(fraction) {
+    if (!Number.isFinite(fraction)) return;
+    const progress = Math.min(1, Math.max(0, fraction));
+    elapsed = duration * progress;
+    if (isPlaying()) startedAt = now() - elapsed;
+    finished = false;
+    revision++;
+    onProgress(progress);
+  }
+
+  return { play, pause, reset, seek, setDuration, isPlaying, getProgress };
 }

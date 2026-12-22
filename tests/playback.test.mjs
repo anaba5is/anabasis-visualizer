@@ -67,3 +67,13 @@ test('the ending stops scheduling and can replay from zero', () => {
   assert.equal(playback.getProgress(), 0);
   assert.equal(hasFrame(), true);
 });
+
+test('playing resumes from a scrubbed position', () => {
+  const { playback, tick, progress } = setup();
+  playback.reset(1000);
+  playback.seek(.6);
+  assert.equal(progress.at(-1), .6);
+  playback.play();
+  tick(100);
+  assert.equal(playback.getProgress(), .7);
+});

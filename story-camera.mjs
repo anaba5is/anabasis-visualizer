@@ -1,0 +1,54 @@
+export const wrapLongitude = lon => ((lon + 540) % 360) - 180;
+
+// Invert the x coordinate of cubic-bezier(.65,0,.35,1).
+function cameraEase(progress) {
+  if (progress <= 0 || progress >= 1) return progress;
+  let low = 0;
+  let high = 1;
+  for (let i = 0; i < 15; i++) {
+    const t = (low + high) / 2;
+    const x = 1.95 * (1 - t) ** 2 * t + 1.05 * (1 - t) * t * t + t ** 3;
+    if (x < progress) low = t;
+    else high = t;
+  }
+  const t = (low + high) / 2;
+  return t * t * (3 - 2 * t);
+}
+
+function interpolate(from, to, fraction) {
+  const t = cameraEase(fraction);
+  return {
+    lon: wrapLongitude(from.lon + wrapLongitude(to.lon - from.lon) * t),
+    lat: from.lat + (to.lat - from.lat) * t,
+    scale: from.scale * (to.scale / from.scale) ** t,
+  };
+}
+
+export function beatCamera(stop, beat) {
+  return { lon: stop.coords[0] + (beat.east ?? 0), lat: stop.coords[1] + (beat.north ?? 0), scale: beat.scale };
+}
+
+export function establishLeg(points, destination, minimumScale) {
+  const [lon, lat] = points[0];
+  const [endLon, endLat] = points.at(-1);
+  const extent = Math.max(...points.map(([x, y]) => Math.hypot(wrapLongitude(x - endLon) * .8, y - endLat)));
+  return {
+    lon: wrapLongitude(lon + wrapLongitude(endLon - lon) * .5),
+    lat: (lat + endLat) / 2,
+    scale: Math.max(minimumScale, destination.scale * Math.max(.51, .86 - extent * .043)),
+  };
+}
+
+export function cameraAt(origin, target, progress, establish) {
+  if (progress <= 0) return origin;
+  if (progress >= 1) return target;
+  if (!establish) return interpolate(origin, target, progress);
+  if (progress < .24) return interpolate(origin, establish, progress / .24);
+  if (progress < .9) return interpolate(establish, target, (progress - .24) / .66);
+  return target;
+}
+
+export function screenCenterAt(from, to, progress) {
+  const t = cameraEase(progress);
+  return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+}
