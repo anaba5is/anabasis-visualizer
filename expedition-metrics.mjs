@@ -58,7 +58,7 @@ export const stopMetrics = {
     elevationM: 15,
     terrain: 'Pontic coast (sea level)',
     plottedKm: 2988,
-    muster: '8,600 surviving troops at Cerasus',
+    muster: '8,600 men under arms at Cerasus',
     musterCite: '5.3.3',
   },
   calpe: {
@@ -87,20 +87,20 @@ export const stopMetrics = {
 
 export const primaryQuotes = {
   tarsus: {
-    text: 'The soldiers said flatly that they would go no further, for they had not been hired for this, to march against the King.',
+    text: '…the soldiers refusing to advance further, since the suspicion ripened in their minds, that the expedition was in reality directed against the king…',
     cite: '1.3.1',
   },
   cunaxa: {
-    text: 'Not a man among the Greeks suffered even a wound in this battle, save one on the left wing who was said to have been shot with an arrow.',
+    text: '…nor indeed, with the single exception of some one on the left wing who was said to have been wounded by an arrow, did any Hellene in this battle suffer a single hurt.',
     cite: '1.8.20',
   },
   'great-zab': {
-    text: 'Few tasted food that evening, few kindled a fire, and many never came up to the camp at all that night.',
+    text: '…but few of them tasted food that evening; but few of them kindled even a fire, and many never came into camp at all that night…',
     cite: '3.1.3',
     mapCallout: true,
   },
   'armenian-highlands': {
-    text: 'The third day’s march was hard, and a north wind blew full in their faces, parching everything and benumbing the men.',
+    text: 'The last of these marches was trying, with the north wind blowing in their teeth, drying up everything and benumbing the men.',
     cite: '4.5.3',
     mapCallout: true,
   },
@@ -110,12 +110,12 @@ export const primaryQuotes = {
     mapCallout: true,
   },
   byzantium: {
-    text: 'Now the gates were shut, and the bolts fastened; the soldiers began beating down the gates and saying they were being treated with gross injustice.',
+    text: 'Then the soldiers fell to battering the gates, exclaiming that it was iniquitous to thrust them forth in this fashion into the jaws of their enemies.',
     cite: '7.1.16',
     mapCallout: true,
   },
   pergamum: {
-    text: 'Then Thibron arrived and took over the army, and uniting it with the rest of his Hellenic forces proceeded to prosecute a war against Tissaphernes and Pharnabazus.',
+    text: 'Meanwhile Thibron arrived and received the troops which he incorporated with the rest of his Hellenic forces, and so proceeded to prosecute a war against Tissaphernes and Pharnabazus.',
     cite: '7.8.24',
   },
 };

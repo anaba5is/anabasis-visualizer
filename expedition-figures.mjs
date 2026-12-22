@@ -312,7 +312,7 @@ export const figures = {
     shortName: 'Thibron',
     origin: 'Sparta',
     role: 'Spartan commander in Ionia',
-    bio: 'Dispatched by Sparta in 399 BCE after the Ionian Greek cities appealed for help against Tissaphernes. At Pergamum he absorbed roughly six thousand survivors of Cyrus’s march into his new Anatolian campaign.',
+    bio: 'Dispatched by Sparta in 399 BCE after the Ionian Greek cities appealed for help against Tissaphernes. At Pergamum he took the survivors of Cyrus’s march into his new Anatolian campaign.',
     source: chapter(7, 8),
     cite: 'Anabasis 7.6.1, 7.8.24',
     image: 'figures/thibron.webp',

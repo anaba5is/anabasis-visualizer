@@ -60,7 +60,7 @@ test('skipping a chapter reveals its turn and old timers cannot erase a new mome
   assert.equal(scheduled[0].ms, 1500);
   get('#chapter-moment').querySelector('button').events.click();
   assert.equal(get('#chapter-moment').hidden, true);
-  assert.equal(get('#turning-moment').querySelector('strong').textContent, 'Xenophon takes command');
+  assert.equal(get('#turning-moment').querySelector('strong').textContent, 'Xenophon becomes a general');
 
   moments.arrive(stops.find(stop => stop.id === 'mount-theches'));
   const openPopover = { closest: selector => selector === '.glass-popover' };
@@ -96,7 +96,7 @@ test('Escape dismisses narrative beats before underlying shortcuts and the live 
   assert.equal(announced[0], 'Great Zab. Retreat. The army finds its own way.');
   assert.equal(escape().stopped, true);
   assert.equal(get('#chapter-moment').hidden, true);
-  assert.match(announced[1], /^Xenophon takes command/);
+  assert.match(announced[1], /^Xenophon becomes a general/);
   assert.equal(escape().stopped, true);
   assert.equal(get('#turning-moment').hidden, true);
   moments.arrive(stops.find(stop => stop.id === 'mount-theches'));
@@ -110,7 +110,7 @@ test('reduced motion announces the act and turning point together', t => {
   const { moments, announced } = setup(true);
   moments.arrive(stops.find(stop => stop.id === 'great-zab'), journeyChapters.Retreat);
   assert.deepEqual(announced, [
-    'Great Zab. Retreat. The army finds its own way. Xenophon takes command. The Greeks elect new generals.',
+    'Great Zab. Retreat. The army finds its own way. Xenophon becomes a general. The officers choose five replacements.',
   ]);
 });
 

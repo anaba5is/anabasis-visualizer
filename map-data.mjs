@@ -168,9 +168,11 @@ export const uncertainLegs = new Set([
   'pergamum',
 ]);
 
+// The army sailed from Cotyora to Heraclea, then split. Some went on to Calpe by
+// ship and others marched (6.1.14–6.2.19). From Calpe they marched to Chrysopolis
+// and crossed only the strait (6.6.38, 7.1).
 export const seaLegs = new Set([
   'calpe',
-  'byzantium',
 ]);
 
 // Named text landmarks along the march shown quietly at closer route zoom.

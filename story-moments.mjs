@@ -3,8 +3,8 @@ const seaHold = 4400;
 const seaLead = 680;
 
 export const turningPoints = {
-  cunaxa: { title: 'Cyrus falls', line: 'The army has to find its own way out.', passage: '1.8.12–29' },
-  'great-zab': { title: 'Xenophon takes command', line: 'The Greeks elect new generals.', passage: '3.1.1–47' },
+  cunaxa: { title: 'Cyrus falls', line: 'The army he hired is stranded near Babylon.', passage: '1.8.12–29, 2.1.1–6' },
+  'great-zab': { title: 'Xenophon becomes a general', line: 'The officers choose five replacements.', passage: '3.1.1–47' },
 };
 
 export function startsAct(stops, index) {
