@@ -70,6 +70,7 @@ function passageNotes(stop, scene) {
   if (scene.licenseUrl) credit.append(' · ', link(scene.licenseName, scene.licenseUrl));
   if (scene.objectSource) credit.append(' · ', link('Museum catalogue', scene.objectSource));
   if (stop.locationSource) links.append(link('Location study', stop.locationSource));
+  if (stop.dateSource) links.append(link('Seasonal dating', stop.dateSource));
   notes.append(
     noteSummary('Passages & image credit', `${stop.certainty} location`),
     citation,

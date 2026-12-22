@@ -97,8 +97,10 @@ test('journey dates use the same wording in the reader and accessible timeline',
   assert.equal(bookFor(winter), 'IV');
   assert.equal(formatStopDate(winter), 'Winter 401–400 BCE');
   assert.equal(formatStopDate(winter, { spoken: true }), 'Winter 401–400 BCE');
-  assert.equal(formatStopDate(stops[0]), 'c. 401 BCE');
-  assert.equal(formatStopDate(stops[0], { spoken: true }), 'circa 401 BCE');
+  assert.equal(formatStopDate(stops[0]), 'c. spring 401 BCE');
+  assert.equal(formatStopDate(stops[0], { spoken: true }), 'circa spring 401 BCE');
+  assert.equal(formatStopDate(stops[1]), 'c. 401 BCE');
+  for (const stop of stops.filter(entry => entry.season)) assert.equal(new URL(stop.dateSource).protocol, 'https:');
 });
 
 test('route, region and place bookmarks round-trip as distinct locations', () => {

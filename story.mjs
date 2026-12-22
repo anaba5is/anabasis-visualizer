@@ -1,5 +1,6 @@
 const readChapter = (book, chapter) =>
   `https://en.wikisource.org/wiki/Anabasis_(Dakyns)/Book_${book}/Chapter_${chapter}`;
+const brennanChronology = 'https://doi.org/10.1017/S0017383515000261';
 
 export const journeyChapters = {
   'March inland': {
@@ -32,6 +33,8 @@ export const stops = [
   {
     id: 'sardis',
     date: '401 BCE',
+    season: 'spring',
+    dateSource: brennanChronology,
     name: 'Sardis',
     region: 'Lydia',
     phase: 'March inland',
@@ -146,6 +149,8 @@ export const stops = [
   {
     id: 'mount-theches',
     date: '400 BCE',
+    season: 'spring',
+    dateSource: brennanChronology,
     name: 'Mount Theches',
     region: 'Pontic Mountains',
     phase: 'Retreat',

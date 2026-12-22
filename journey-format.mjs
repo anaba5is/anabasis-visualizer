@@ -10,5 +10,6 @@ export function placeAndBook(stop) {
 
 export function formatStopDate(stop, { spoken = false } = {}) {
   if (stop.date.startsWith('Winter ')) return stop.date;
-  return `${spoken ? 'circa' : 'c.'} ${stop.date}`;
+  const date = stop.season ? `${stop.season} ${stop.date}` : stop.date;
+  return `${spoken ? 'circa' : 'c.'} ${date}`;
 }
