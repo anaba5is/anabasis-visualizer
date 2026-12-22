@@ -84,6 +84,12 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
   opacity: .55;
 }
 
+/* Sky behind the tilted horizon */
+
+:is([data-view="story"], [data-view="ending"]) .map-frame {
+  background: linear-gradient(#0f2430, #28505c 14%, #7fa3a0 30%, #c9c3a4 44%);
+}
+
 /* Scene card */
 
 .scene-card { position: relative; }
@@ -121,7 +127,7 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
 
 @media (min-width: 52.01rem) and (min-height: 30.01rem), (min-width: 70.01rem) {
   [data-view="story"] {
-    --atlas-timeline: 4.9rem;
+    --atlas-timeline: 5.8rem;
     --atlas-above-dock: calc(var(--atlas-bottom) + var(--atlas-timeline) + var(--atlas-gap));
     --map-toolbar-bottom: var(--atlas-above-dock);
   }
@@ -149,6 +155,7 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     height: 1.1rem;
+    margin-bottom: .95rem;
     color: #cfc3ad;
     font-size: .68rem;
     font-weight: 620;
@@ -175,10 +182,10 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
     z-index: 2;
     display: block;
     align-self: start;
-    margin: .97rem calc(100% / var(--timeline-count) / 2 - .1rem) 0;
+    margin: 1.92rem calc(100% / var(--timeline-count) / 2 - .1rem) 0;
     padding: 0;
   }
-  [data-view="story"] .route-timeline__scrubber > span {
+  [data-view="story"] .route-timeline__scrubber > span:first-child {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -194,6 +201,27 @@ body:not([data-view="story"]) :is(.story-note, .story-facts) { display: none; }
   [data-view="story"] .timeline-panel .story-nav .timeline-step { min-width: 1.75rem; }
   [data-view="story"] .timeline-panel .route-timeline__stop { padding-inline: 0; }
   [data-view="story"] .route-timeline__name { font-size: .55rem; letter-spacing: -.01em; }
+}
+
+/* Land heights along the route sit on the itinerary's line. */
+
+[data-view="story"] .elevation-strip {
+  position: absolute;
+  bottom: 50%;
+  left: .1rem;
+  display: block;
+  width: calc(100% - .2rem);
+  height: 1.05rem;
+  overflow: visible;
+  pointer-events: none;
+}
+.elevation-strip path { fill: url(#elevation-tone); }
+.elevation-strip__ahead { opacity: .2; }
+.elevation-strip__walked { opacity: .78; clip-path: inset(0 calc(100% - var(--walked, 0) * 100%) 0 0); }
+.elevation-tone-inland { stop-color: #f3c988; }
+.elevation-tone-retreat { stop-color: #dff0f7; }
+@media (max-width: 52rem), (max-width: 70rem) and (max-height: 30rem) {
+  [data-view="story"] .elevation-strip { left: .45rem; width: calc(100% - .9rem); height: .8rem; }
 }
 
 /* Set pieces */

@@ -1,5 +1,6 @@
 import { bookFor, formatStopDate } from './journey-format.mjs';
 import { scrubState } from './route-geometry.mjs';
+import { createElevationStrip } from './elevation-strip.mjs';
 
 const bookTitles = {
   I: 'Cyrus’s revolt',
@@ -141,7 +142,11 @@ export function makeTimeline(container, stops, phases, onSelect, onScrub = onSel
   range.step = '.01';
   range.disabled = stops.length < 2;
   scrubber.hidden = range.disabled;
-  scrubber.append(scrubLabel, range);
+  const rail = document.createElement('span');
+  rail.className = 'route-timeline__rail';
+  const elevation = createElevationStrip(stops, stops.findLastIndex(stop => stop.phase === stops[0].phase));
+  rail.append(elevation.svg, range);
+  scrubber.append(scrubLabel, rail);
   container.replaceChildren(viewport, scrubber);
 
   let selectedIndex = 0;
@@ -152,6 +157,7 @@ export function makeTimeline(container, stops, phases, onSelect, onScrub = onSel
     if (next === progress) return;
     progress = next;
     range.value = String(selectedIndex === 0 ? 1 : selectedIndex + progress);
+    elevation.setPosition(selectedIndex === 0 ? 0 : selectedIndex - 1 + progress);
     entries[selectedIndex]?.button.style.setProperty('--beat-progress', next);
   }
 
@@ -189,6 +195,7 @@ export function makeTimeline(container, stops, phases, onSelect, onScrub = onSel
     setProgress(0);
     selectedIndex = index;
     range.value = String(index + 1);
+    elevation.setPosition(index);
     const description = `${index + 1} of ${stops.length}, ${stops[index].name}`;
     range.setAttribute('aria-valuetext', selected.book ? `${description}, Book ${selected.book}, ${formatStopDate(stops[index], { spoken: true })}` : description);
 

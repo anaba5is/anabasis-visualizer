@@ -240,4 +240,5 @@ button.route-timeline__book { cursor: pointer; }
 }
 
 /* Act names replace the book buttons in the story. */
-.route-timeline__acts { display: none; }
+.route-timeline__acts, .elevation-strip { display: none; }
+.route-timeline__rail { position: relative; display: block; min-width: 0; }
