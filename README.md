@@ -10,7 +10,7 @@
 
 ## Inside the atlas
 
-- **Follow the story.** **Begin the journey** opens on the whole globe and closes in on Sardis. Each stop has its own framing, and the route turns from gold to silver at Cunaxa, where the Greeks lose their employer. Chapter cards mark the four parts, and the last stop widens to the full route. Play, step through, or drag along the itinerary. Turn off **Follow the journey** in playback settings to step through stops while keeping your own map view.
+- **Follow the story.** **Begin the journey** opens on the whole globe and closes in on Sardis. Each stop has its own framing, and the route turns from gold to silver at Cunaxa, where the Greeks lose their employer. At Mount Theches the view tilts to the horizon as the Black Sea appears. An elevation strip shows the climb through the mountains. Chapter cards mark the four parts, and the last stop widens to the full route. Play, step through, or drag along the itinerary. Turn off **Follow the journey** in playback settings to step through stops while keeping your own map view.
 - **Read the scenes.** Open a stop for Xenophon’s account, photographs of museum objects, historical illustrations, and cited context about terrain, weather, logistics, and local politics.
 - **Switch to Explore.** The story keeps the map quiet. **Explore** brings back borders, satrapies, landmarks, the wider ancient world, and the seven-book itinerary.
 - **Meet the people.** In Explore, search 18 profiles by name, place, or role. A dated object introduces each biography, and a globe marker identifies their home, seat of command, or documented association. Follow a profile’s links to the places and scenes where their story unfolds.

@@ -13,7 +13,7 @@ node --test tests/*.test.mjs  # Run in a separate terminal.
 | --- | --- |
 | App state and control wiring | [atlas.mjs](../atlas.mjs) |
 | Projected grid, route, and rivers | [map-linework.mjs](../map-linework.mjs) |
-| Story shots, set pieces, and route tracing | [story-beats.mjs](../story-beats.mjs), [story-camera.mjs](../story-camera.mjs), [story-moments.mjs](../story-moments.mjs), [route-geometry.mjs](../route-geometry.mjs), [terrain-grade.mjs](../terrain-grade.mjs), [story-mode.css](../story-mode.css), [storyboard](../storyboard.md) |
+| Story shots, set pieces, and route tracing | [story-beats.mjs](../story-beats.mjs), [story-camera.mjs](../story-camera.mjs), [story-moments.mjs](../story-moments.mjs), [route-geometry.mjs](../route-geometry.mjs), [terrain-grade.mjs](../terrain-grade.mjs), [elevation-strip.mjs](../elevation-strip.mjs), [story-mode.css](../story-mode.css), [storyboard](../storyboard.md) |
 | Globe and viewport | [globe.mjs](../globe.mjs), [map-viewport.mjs](../map-viewport.mjs), [layout.css](../layout.css) |
 | Map gestures and feature details | [map-targets.mjs](../map-targets.mjs), [map-pinch.mjs](../map-pinch.mjs), [map-features.mjs](../map-features.mjs) |
 | Map overlays and label placement | [historical-layer.mjs](../historical-layer.mjs), [map-labels.mjs](../map-labels.mjs), [label-geometry.mjs](../label-geometry.mjs) |
@@ -25,7 +25,7 @@ node --test tests/*.test.mjs  # Run in a separate terminal.
 
 ## Story and Explore
 
-The `data-view` attribute on `body` is `opening`, `story`, `ending`, or `explore`. In the story, each stop's entry in `story-beats.mjs` sets the camera, the one polity that may show, up to two context labels, and the playback time. Explore keeps every layer. Detail panels such as a profile or the route debate use the Explore map while they are open. The **Explore** and **Story** switch and Play are the controls that change the view.
+The `data-view` attribute on `body` is `opening`, `story`, `ending`, or `explore`. In the story, each stop's entry in `story-beats.mjs` sets the camera and its tilt, the one polity that may show, up to two context labels, and the playback time. Explore keeps every layer. Detail panels such as a profile or the route debate use the Explore map while they are open. The **Explore** and **Story** switch and Play are the controls that change the view.
 
 ## Browser checks
 
@@ -39,7 +39,7 @@ Verify desktop at 1024 × 768 and 1440 × 900, then use 390 × 844 and 568 × 32
 2. Open a scene. Check the desktop reader with the globe and timeline still interactive. Zoom in and choose another stop. The selected pin should stay beside the panel. Check focus restoration after closing. On phones, check the modal sheet.
 3. Visit Mount Theches. Check that map labels clear the sea quote and that **Passages & image credit** opens the location-study link.
 4. Open **Layers → Region** and jump to East and Inner Asia. Close the region panel and check that focus returns to Layers. Open a place directly from the map or its bookmark. Use **Route** to return to the expedition view and the itinerary to select Mount Theches.
-5. In the network panel, check that a fresh phone load requests `globe-physical-world-compact.webp` and the route view requests `globe-physical-etopo.webp` and `map-geometry.mjs`. Check the console for errors.
+5. In the network panel, check that a fresh phone load requests the two `-compact.webp` globe textures and that desktop requests the full versions. The regional terrain loads during the opening. The first stop requests `map-geometry.mjs`. Check the console for errors.
 6. Select Book IV and confirm the Carduchian Mountains open. With a book button focused, use End then Enter and confirm Book VII opens at Byzantium. On mobile, use **Stops** to reach the book buttons.
 7. Open the Armenian Highlands scene and expand **Conditions on the ground**. Open a person from **In this scene** and verify that the globe shows their portrait at the labeled location. Close the profile with its **×**, labeled **Back to scene**, and confirm focus returns to their card. On a phone, expand the reader first and confirm its size is restored. Reopen the profile and use an appearance link to visit another stop.
 8. Open **Layers → Research → Sources & map notes**. Close the notes and verify focus returns to Layers. Open **Mount Theches route debate** from the same section and from the Mount Theches scene. Check that the two corridors remain visible, and close the debate to remove the eastern line.
@@ -84,13 +84,14 @@ Capture the viewport alone, with the terrain and fonts loaded. The desktop previ
 | Approximate world polity geometry | `uv run scripts/build-world-polities.py` |
 | Regional rivers | `uv run scripts/build-map.py` |
 | Regional Natural Earth shoreline mask | `uv run scripts/build-globe-detail.py` |
+| Route elevation strip | `node scripts/build-route-elevation.mjs` |
 | Regional ETOPO terrain and bathymetry | `uv run scripts/build-globe-physical.py` |
 | World ETOPO textures | `uv run scripts/build-globe-physical.py --world` |
 | Scene cards and thumbnails | `node scripts/build-scene-previews.mjs` with `cwebp` and `dwebp` installed |
 
-The atlas uses a custom orthographic sphere. A WebGL shader samples the relief textures, a Canvas 2D renderer handles the fallback, and SVG paths project against the same sphere. At journey scale, the regional texture uses the NOAA ETOPO 2022 30-arc-second grid for land-height colors, shaded relief, and water depth. It follows the Natural Earth 1:10m shoreline from 20°–52°E and 25°–47°N. On the full globe, ETOPO at a sampled 0.1° controls land color and water depth, and Natural Earth 1:50m supplies the shaded relief and coastlines. [NOAA ETOPO](https://www.ncei.noaa.gov/products/etopo-global-relief-model) · [Natural Earth relief](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-shaded-relief/) · [Physical names](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-physical-labels/)
+The atlas uses a custom orthographic sphere. A WebGL shader samples the relief textures, a Canvas 2D renderer handles the fallback, and SVG paths project against the same sphere. At journey scale, the regional texture uses the NOAA ETOPO 2022 30-arc-second grid for land-height colors, shaded relief, and water depth. It follows the Natural Earth 1:10m shoreline from 16°–62°E and 25°–50°N. On the full globe, ETOPO at a sampled 0.1° controls land color and water depth, and Natural Earth 1:50m supplies the shaded relief and coastlines. [NOAA ETOPO](https://www.ncei.noaa.gov/products/etopo-global-relief-model) · [Natural Earth relief](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-shaded-relief/) · [Physical names](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-physical-labels/)
 
-A tiled renderer would be useful if the atlas grows into a city-scale reference map or needs an oblique view of the passes. MapLibre GL JS supports vector tiles and globe projection, while CesiumJS supports streamed terrain geometry. Either would involve restyling the historical overlays and testing placement, focus, and mobile performance again. [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) · [CesiumJS terrain](https://cesium.com/learn/cesiumjs-learn/cesiumjs-terrain/)
+The tilted story shots aim the sphere south of the stop and lower its center, so the terrain is foreshortened but has no raised relief. A tiled renderer would be useful if the atlas grows into a city-scale reference map or needs three-dimensional passes. MapLibre GL JS supports vector tiles and globe projection, while CesiumJS supports streamed terrain geometry. Either would involve restyling the historical overlays and testing placement, focus, and mobile performance again. [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/) · [CesiumJS terrain](https://cesium.com/learn/cesiumjs-learn/cesiumjs-terrain/)
 
 ## Publish
 
