@@ -1,6 +1,6 @@
 # Anabasis storyboard
 
-The inland line is gold through Cunaxa. The retreat begins in silver on leaving that stop. Entering a stop frames the incoming leg, then settles on the place. The north-up globe has no camera roll. Camera positions and scales below describe shots, not claims about historical coordinates. Source links are inherited from the [stop records](story.mjs), [historical notes](scene-context.mjs), and [map references](map-data.mjs).
+The inland line is gold through Cunaxa. The retreat begins in silver on leaving that stop. Entering a stop frames the incoming leg, then settles on the place. The north-up globe has no camera roll. Each shot leans north, most of all at Mount Theches, where the horizon comes into view. Camera positions and scales below describe shots, not claims about historical coordinates. Source links are inherited from the [stop records](story.mjs), [historical notes](scene-context.mjs), and [map references](map-data.mjs).
 
 | Beat | Camera | Layers on | Color / mood | Text | Moment | Transition |
 | --- | --- | --- | --- | --- | --- | --- |

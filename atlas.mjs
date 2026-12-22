@@ -27,7 +27,7 @@ import { cameraForAnchor, mapCoordinateAt } from './map-pinch.mjs?v=map-touch';
 import { primaryQuotes, stopMetrics } from './expedition-metrics.mjs?v=storytelling-v6';
 import { defaultHold, storyBeats } from './story-beats.mjs';
 import { routeOffsets, routeTone, routeTrace } from './route-geometry.mjs';
-import { beatCamera, cameraAt, establishLeg, screenCenterAt, wrapLongitude } from './story-camera.mjs';
+import { beatCamera, cameraAt, establishLeg, screenCenterAt, tiltView, wrapLongitude } from './story-camera.mjs';
 import { connectStoryMoments, startsAct, turningPoints } from './story-moments.mjs';
 import { connectSceneSwipe } from './story-sheet.mjs';
 
@@ -130,7 +130,7 @@ const routeCenter = { lon: 35.5, lat: 37.8 };
 const globeCenter = { lon: 26, lat: 29 };
 const wideBeat = { context: [] };
 const blackSeaCoords = mapLabels.find(label => label.name === 'Black Sea').coords;
-const camera = { ...globeCenter, scale: .19 };
+const camera = { ...globeCenter, scale: .19, tilt: 0 };
 const markerNodes = [];
 const labelNodes = [];
 const routeNodes = [];
@@ -819,8 +819,9 @@ function getView() {
     view.radius *= short ? .98 : 1.09;
   }
   if (openingAnchor) Object.assign(view, screenCenterAt(openingAnchor.origin, frame, openingAnchor.progress));
-  view.locate = createProjector(view);
-  return view;
+  const tilted = tiltView(view);
+  tilted.locate = createProjector(tilted);
+  return tilted;
 }
 
 function globeScale() {
@@ -1172,6 +1173,7 @@ function movePointer(event) {
     setPlaying(false);
     stopCameraAnimation();
     gesture.view = getView();
+    gesture.camera = { ...camera };
     const point = surfacePoint(start.x, start.y);
     gesture.anchor = start.gap ? mapCoordinateAt(point, gesture.view) : undefined;
     setMode('free');
@@ -1185,15 +1187,14 @@ function movePointer(event) {
     }
     camera.scale = clamp(view.scale * center.gap / start.gap, globeScale(), 4.2);
     if (gesture.anchor) {
-      const anchored = cameraForAnchor(gesture.anchor, surfacePoint(center.x, center.y), {
-        ...view, ...camera, radius: view.baseline * camera.scale,
-      });
-      if (anchored) Object.assign(camera, anchored);
+      const zoomed = tiltView({ ...cameraFrame(), ...camera, radius: view.baseline * camera.scale });
+      const anchored = cameraForAnchor(gesture.anchor, surfacePoint(center.x, center.y), zoomed);
+      if (anchored) Object.assign(camera, { lon: anchored.lon, lat: anchored.lat + zoomed.tilt });
     }
   } else {
     const degreesPerPixel = 57.296 / view.radius;
-    const nextLon = wrapLon(view.lon - dx * degreesPerPixel / Math.max(.4, Math.cos(view.lat * Math.PI / 180)));
-    const nextLat = clamp(view.lat + dy * degreesPerPixel, -83, 83);
+    const nextLon = wrapLon(view.lon - dx * degreesPerPixel / Math.max(.4, Math.cos(gesture.camera.lat * Math.PI / 180)));
+    const nextLat = clamp(gesture.camera.lat + dy * degreesPerPixel / Math.cos(view.tilt * Math.PI / 180), -83, 83);
     gesture.velocity = [wrapLon(nextLon - camera.lon), nextLat - camera.lat];
     gesture.lastMove = event.timeStamp;
     Object.assign(camera, { lon: nextLon, lat: nextLat });
@@ -1583,6 +1584,7 @@ const observer = new ResizeObserver(resizeMap);
 for (const node of [mapFrame, masthead, phaseControls, timelinePanel, storyPanel, mapModes, mapTools, routeDebate, administrationCard, peoplePanel.panel]) observer.observe(node);
 surface.ready.then(() => {
   queueDraw();
+  surface.preloadDetail();
   let previous;
   function turnOpening(now) {
     if (intro.hidden || reducedMotion.matches) return;
@@ -1674,8 +1676,8 @@ function showPreset(preset) {
 viewSwitch.addEventListener('click', () => {
   if (currentView() === 'story') {
     setPlaying(false);
-    stopCameraAnimation();
     setExploring(true);
+    goTo({ ...camera, tilt: 0 });
     announcement.textContent = 'Explore view. Every map layer is available.';
     return;
   }

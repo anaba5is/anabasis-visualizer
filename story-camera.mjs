@@ -21,11 +21,22 @@ function interpolate(from, to, fraction) {
     lon: wrapLongitude(from.lon + wrapLongitude(to.lon - from.lon) * t),
     lat: from.lat + (to.lat - from.lat) * t,
     scale: from.scale * (to.scale / from.scale) ** t,
+    tilt: (from.tilt ?? 0) + ((to.tilt ?? 0) - (from.tilt ?? 0)) * t,
+  };
+}
+
+// The map is a sphere, so an oblique view needs no terrain mesh. Aim the sphere
+// south of the subject and lower its center until the subject is back in place.
+// The view flattens as it zooms out to the globe.
+export function tiltView(view) {
+  const tilt = (view.tilt ?? 0) * Math.min(1, Math.max(0, (view.scale - .45) / .5));
+  return {
+    ...view, tilt, lat: view.lat - tilt, y: view.y + view.radius * Math.sin(tilt * Math.PI / 180),
   };
 }
 
 export function beatCamera(stop, beat) {
-  return { lon: stop.coords[0] + (beat.east ?? 0), lat: stop.coords[1] + (beat.north ?? 0), scale: beat.scale };
+  return { lon: stop.coords[0] + (beat.east ?? 0), lat: stop.coords[1] + (beat.north ?? 0), scale: beat.scale, tilt: beat.tilt ?? 0 };
 }
 
 export function establishLeg(points, destination, minimumScale) {
@@ -36,6 +47,7 @@ export function establishLeg(points, destination, minimumScale) {
     lon: wrapLongitude(lon + wrapLongitude(endLon - lon) * .5),
     lat: (lat + endLat) / 2,
     scale: Math.max(minimumScale, destination.scale * Math.max(.51, .86 - extent * .043)),
+    tilt: (destination.tilt ?? 0) * .6,
   };
 }
 
