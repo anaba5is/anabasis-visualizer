@@ -41,7 +41,7 @@ export function createAdministrationPanel(panel, { onFocus, onClose, fallbackFoc
   function dismiss(restoreFocus = true) {
     if (panel.hidden) return;
     panel.hidden = true;
-    onClose();
+    onClose(restoreFocus);
     if (restoreFocus) {
       const target = opener?.getClientRects().length ? opener : fallbackFocus();
       target.focus({ preventScroll: true });

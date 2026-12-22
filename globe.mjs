@@ -7,7 +7,7 @@ const RADIANS = Math.PI / 180;
 const smallScreen = globalThis.matchMedia?.('(max-width: 52rem)').matches;
 const COMPACT_TEXTURE_URL = new URL('./assets/globe-physical-world-compact.webp', import.meta.url).href;
 const TEXTURE_URL = new URL('./assets/globe-physical-world.webp', import.meta.url).href;
-const REGIONAL_TEXTURE_URL = new URL(`./assets/globe-physical-etopo${smallScreen ? '-compact' : ''}.webp`, import.meta.url).href;
+const REGIONAL_TEXTURE_URL = new URL(`./assets/globe-physical-etopo${smallScreen ? '-compact' : ''}.webp?v=story-mode`, import.meta.url).href;
 // West, south, east, north. This is the crop in scripts/build-globe-physical.py.
 const REGIONAL_BOUNDS = [16, 25, 62, 50];
 const DETAIL_MIN_RADIUS = 340;

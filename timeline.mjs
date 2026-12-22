@@ -163,8 +163,9 @@ export function makeTimeline(container, stops, phases, onSelect, onScrub = onSel
 
   range.addEventListener('input', () => {
     const { index, fraction } = scrubState(range.valueAsNumber - 1, entries.length - 1);
-    onScrub(index, fraction);
-    range.value = String(index === 0 ? 1 : index + fraction);
+    // A caller that only selects whole stops returns false, and the thumb snaps.
+    const snapped = onScrub(index, fraction) === false;
+    range.value = String(snapped ? selectedIndex + 1 : index === 0 ? 1 : index + fraction);
   });
   // The pointer scrubs along a leg. Keys move by whole stops.
   range.addEventListener('keydown', event => {

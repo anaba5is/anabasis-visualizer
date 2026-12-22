@@ -595,7 +595,7 @@ function scrubTo(i, fraction) {
   if (exploring) {
     const nearest = Math.round(Math.max(0, i - 1 + fraction));
     if (nearest !== selectedIndex) chooseStop(nearest);
-    return;
+    return false;
   }
   moments.hideEnding();
   if (i !== selectedIndex || worldFocus || personFocus) {
@@ -603,7 +603,8 @@ function scrubTo(i, fraction) {
     followLeg(i);
   } else if (playback.isPlaying()) setPlaying(false);
   traceDelay = 0;
-  playback.seek(fraction);
+  // Sardis has no leg behind it, so the left end is the start of its beat.
+  playback.seek(i === 0 ? 0 : fraction);
   syncPlayButton(false);
 }
 
@@ -698,6 +699,14 @@ function arriveAtBeat(index, includeChapter = true) {
   moments.arrive(stop, chapter, document.activeElement);
 }
 
+// Closing a panel that moved the map returns the story to its current shot.
+function resumeStory() {
+  if (currentView() !== 'story') return;
+  mode = 'free';
+  syncMode();
+  flyToBeat(selectedIndex, { onDone: () => arriveAtBeat(selectedIndex, false) });
+}
+
 function showEnding() {
   if (currentView() !== 'story' || selectedIndex !== stops.length - 1) return;
   const focused = document.activeElement;
@@ -741,6 +750,10 @@ function setExploring(next) {
   exploring = next;
   moments.hideEnding();
   moments.reset();
+  if (exploring) {
+    setBeatProgress(0);
+    timeline.select(selectedIndex);
+  }
   syncView();
   queueDraw();
 }
@@ -1091,6 +1104,8 @@ function stopCameraAnimation() {
 
 function goTo(target, { duration = 720, establish, onDone, onInterrupt, screenOrigin } = {}) {
   stopCameraAnimation();
+  // A shot without its own tilt lies flat. Callers that spread the camera keep theirs.
+  target = { tilt: 0, ...target };
   if (reducedMotion.matches) {
     Object.assign(camera, target);
     queueDraw();
@@ -1343,6 +1358,7 @@ function selectFromHash({ move = true } = {}) {
   if (index === undefined) return false;
   administrationPanel.dismiss(false);
   dismissRouteDebate(false);
+  moments.hideEnding();
   setPlaying(false);
   closeWorldDetails();
   dismissIntro();
@@ -1568,10 +1584,11 @@ const administrationPanel = createAdministrationPanel(administrationCard, {
     goTo({ lon, lat, scale });
     announcement.textContent = 'Map centered on ' + entry.name;
   },
-  onClose() {
+  onClose(byReader) {
     administrativeFocus = undefined;
     administrationToggle.setAttribute('aria-expanded', 'false');
     resizeMap();
+    if (byReader) resumeStory();
   },
 });
 function openAdministration(id, trigger) {
@@ -1628,6 +1645,7 @@ const moments = connectStoryMoments(atlasWindow, reducedMotion, () => {
     if (announcement.textContent !== message) announcement.textContent = message;
   },
   interruptEnding: stopCameraAnimation,
+  yieldEscape: () => !landmarkCard.hidden || !worldCard.hidden || timelinePanel.dataset.stationsExpanded === 'true',
 });
 const initialLocation = readAtlasLocation(location.hash);
 if (initialLocation?.type === 'stop' && indexById.has(initialLocation.id)) {
@@ -1720,7 +1738,11 @@ nextButton.addEventListener('click', () => {
   else chooseStop(selectedIndex + 1);
 });
 playButton.addEventListener('click', () => setPlaying(!playback.isPlaying()));
-speedControl.addEventListener('change', () => playback.setDuration(beatDuration()));
+speedControl.addEventListener('change', () => {
+  playback.setDuration(beatDuration());
+  // A stop chosen by hand shows its whole leg until playback starts.
+  if (!exploring && !playback.isPlaying() && !playback.getProgress()) setBeatProgress(1);
+});
 followControl.addEventListener('change', () => {
   if (playback.isPlaying()) {
     if (followControl.checked) followLeg(selectedIndex);
@@ -1748,7 +1770,7 @@ function showPreset(preset) {
   if (returningFromWorld) bookmark(selectedIndex);
 }
 viewSwitch.addEventListener('click', () => {
-  if (currentView() === 'story') {
+  if (['story', 'ending'].includes(currentView())) {
     setPlaying(false);
     setExploring(true);
     goTo({ ...camera, tilt: 0 });
@@ -1827,7 +1849,7 @@ function dismissSources(restoreFocus = true) {
   sources.hidden = true;
   sourcesToggle.setAttribute('aria-expanded', 'false');
   if (location.hash === '#sources') history.replaceState(null, '', location.pathname + location.search);
-  if (restoreFocus) layersToggle.focus({ preventScroll: true });
+  if (restoreFocus) (intro.hidden ? layersToggle : beginButton).focus({ preventScroll: true });
 }
 
 sourcesToggle.addEventListener('click', () => {
@@ -1886,6 +1908,7 @@ function dismissRouteDebate(restoreFocus = true) {
   if (restoreFocus) {
     const trigger = debateFocus?.getClientRects().length ? debateFocus : layersToggle;
     trigger.focus({ preventScroll: true });
+    resumeStory();
   }
   debateFocus = undefined;
 }
@@ -1992,6 +2015,7 @@ function dismissWorld(trigger) {
   const scene = worldSceneReturn;
   closeWorldDetails(true);
   if (!scene) {
+    resumeStory();
     restoreMapFocus(layerMenu.contains(trigger) ? layersToggle : trigger);
     return;
   }

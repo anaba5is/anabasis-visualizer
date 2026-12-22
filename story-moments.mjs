@@ -16,6 +16,7 @@ export function connectStoryMoments(root, reducedMotion, refresh, {
   cancel = clearTimeout,
   announce = () => {},
   interruptEnding = () => {},
+  yieldEscape = () => false,
 } = {}) {
   const act = root.querySelector('#chapter-moment');
   const turn = root.querySelector('#turning-moment');
@@ -132,7 +133,7 @@ export function connectStoryMoments(root, reducedMotion, refresh, {
   skip.addEventListener('click', finishChapter);
   root.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
-    if (event.target?.closest('.glass-popover')) return;
+    if (event.target?.closest('.glass-popover') || (act.hidden && yieldEscape())) return;
     if (!act.hidden) finishChapter();
     else if (!turn.hidden || !sea.hidden || root.classList.contains('sea-reveal')) reset();
     else if (!ending.hidden) {
