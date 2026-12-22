@@ -4,9 +4,9 @@
 
 **[Open the atlas](https://anaba5is.github.io/anabasis-visualizer/)** · [Start at Sardis](https://anaba5is.github.io/anabasis-visualizer/#stop=sardis) · [Jump to Mount Theches](https://anaba5is.github.io/anabasis-visualizer/#stop=mount-theches)
 
-[![The desktop atlas at Calpe Harbor, with the Black Sea route on the globe, the full seven-book timeline, and an illustrated scene reader](docs/screenshots/calpe-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/#stop=calpe)
+[![Mount Theches in the story view. The route climbs out of Mesopotamia toward the Black Sea, the horizon curves behind it, and the words “Thálatta! Thálatta!” lie across the water](docs/screenshots/theches-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/#stop=mount-theches)
 
-*At Calpe Harbor, the reader opens beside the globe. The Lenormant Relief offers a contemporary example of a Greek warship. Photograph by Marsyas, shown at reduced size. [Image source](https://commons.wikimedia.org/wiki/File:ACMA_Relief_Lenormant.jpg) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/)*
+*The army sights the Black Sea at Mount Theches. The scene card shows an illustration by Hermann Vogel. [Image source](https://commons.wikimedia.org/wiki/File:The_Return_of_the_Ten_Thousand_under_Xenophon.jpg) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/)*
 
 ## Inside the atlas
 
@@ -17,6 +17,11 @@
 - **Explore beyond the route.** Select a name or pin on the globe, or use **Layers → Region**. Regional histories trace what changed before, during, and after the expedition. An **On the map** note explains the evidence behind the marker or outline.
 - **Inspect the sources.** Find the satrapies and seats register, the Mount Theches route debate, and map notes under **Layers → Research**. Stops, people, places, and regional views can be bookmarked from the address bar.
 
+| Opening | Scene reader |
+| :--- | :--- |
+| [![The opening title over a globe centered on the Mediterranean and Near East](docs/screenshots/opening-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/) | [![Calpe Harbor, with the coastal route beside the open scene reader](docs/screenshots/calpe-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/#stop=calpe) |
+| **Begin the journey** closes in on Sardis. | The Lenormant Relief offers a contemporary example of a Greek warship. Photograph by Marsyas, shown at reduced size. [Image source](https://commons.wikimedia.org/wiki/File:ACMA_Relief_Lenormant.jpg) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) |
+
 | People | Place histories |
 | :--- | :--- |
 | [![Cheirisophus’s biography and a dated bronze hoplite beside his map marker at Sparta](docs/screenshots/cheirisophus-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/#person=cheirisophus) | [![Thessaly on the globe beside a three-part cited chronology](docs/screenshots/thessaly-desktop.jpg)](https://anaba5is.github.io/anabasis-visualizer/#place=thessaly) |
@@ -25,7 +30,7 @@
 | World atlas | Phone view |
 | :--- | :--- |
 | <a href="https://anaba5is.github.io/anabasis-visualizer/#world=east-asia"><img src="docs/screenshots/world-desktop.jpg" width="560" alt="The globe centered on East and Inner Asia, with Qi, Chu, Yue, and archaeological sites labeled"></a> | <a href="https://anaba5is.github.io/anabasis-visualizer/#stop=mount-theches"><img src="docs/screenshots/theches-phone.jpg" width="188" alt="Mount Theches on a phone, with the Black Sea, the sea quote, and the compact playback dock"></a> |
-| Approximate historical geography across East and Inner Asia and the Pacific. | The retreat reaches Mount Theches. Tap the scene to open the reader. Thumbnail from an illustration by Hermann Vogel. [Image source](https://commons.wikimedia.org/wiki/File:The_Return_of_the_Ten_Thousand_under_Xenophon.jpg) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
+| Approximate historical geography across East and Inner Asia and the Pacific. | The same view on a phone. Tap the scene to open the reader. Thumbnail from an illustration by Hermann Vogel. [Image source](https://commons.wikimedia.org/wiki/File:The_Return_of_the_Ten_Thousand_under_Xenophon.jpg) · [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
 
 The screenshots show Natural Earth shorelines and relief, NOAA ETOPO 2022 elevation and bathymetry, and approximate historical outlines adapted from Bennett et al.’s Cliopatria v0.2.2. [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) · [NOAA ETOPO 2022](https://doi.org/10.25921/fd45-gt74) · [Cliopatria v0.2.2](https://doi.org/10.5281/zenodo.24518977) · [CC BY 4.0 for Cliopatria](https://creativecommons.org/licenses/by/4.0/)
 

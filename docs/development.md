@@ -67,6 +67,8 @@ The control cleanup passed at all four sizes in the Codex in-app browser and iso
 
 The panel redesign passed at all four sizes in the Codex in-app browser and isolated Chrome. The checks covered region jumps, focus restoration from Sources and regional details to Layers, and the scene preview closing independently of the full reader on desktop. Thessaly displayed all three cited phases with the map note, and its link to Menon returned to the place history. All 18 profile headings fit without clipping or overlap with the close control. At 568 × 320, selecting Magadha from South Asia opened the compact place card beside the itinerary and zoom controls. Physical devices and assistive technology remain unverified.
 
+The story review used headless Chromium at all four sizes with GPU rendering. It stepped from the opening through all 15 stops, the ending, and Explore, and found no label collisions, clipped text, or console errors. Interaction checks covered dragging, wheel and pinch on the tilted map, scrubbing, the reader, profiles, regions, the research panels, touch swipes, reduced motion, and the Canvas 2D fallback. At 1440 × 900 and a device scale of 2 on an M1 Max, the median frame was 16.7 ms during the opening move and at Mount Theches. Safari, physical devices, and assistive technology remain unverified for this revision.
+
 ### Linework review
 
 In headless Chrome 158.0.8127.88 at 1440 × 900, load `#stop=armenian-highlands`, wait for SVG rivers, and clear **Follow camera**. Use a `MutationObserver` on the map subtree with `attributeFilter: ['d']`. Count writes to `.map-grid`, `.map-river`, `.route-path`, and `.route-shadow` while stepping to the previous stop and back. The previous review build made 82 writes. This revision made zero under the same procedure. Camera movement and newly loaded rivers still update the paths. The count measures SVG attribute writes during selection at a fixed camera.
@@ -75,7 +77,7 @@ Use the [atlas audit](../audit.md) for previous measurements and reproduction no
 
 ## README screenshots
 
-Capture the viewport alone, with the terrain and fonts loaded. The desktop previews use 1440 × 900 for the Calpe Harbor reader, Cheirisophus’s profile, Thessaly’s place history, and the East and Inner Asia regional view. The phone preview uses 390 × 844 with Mount Theches selected on the globe. The [screenshots directory](screenshots) holds the JPEGs. The README credits the artwork visible in the previews.
+Capture the viewport alone, with the terrain and fonts loaded. The desktop previews use 1440 × 900 for the opening, Mount Theches, the Calpe Harbor reader, Cheirisophus’s profile, Thessaly’s place history, and the East and Inner Asia regional view. The phone preview uses 390 × 844 with Mount Theches selected on the globe. The [screenshots directory](screenshots) holds the JPEGs. The README credits the artwork visible in the previews.
 
 ## Generated assets
 
