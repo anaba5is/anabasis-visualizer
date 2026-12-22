@@ -18,6 +18,11 @@ function contextLabelLimit(view) {
   return Math.min(routeLabelScale(view) ? 22 : 14, Math.max(3, Math.round(usableArea / 16000)));
 }
 
+// Seas orient the reader at every beat. Other names need a place in the beat's budget.
+function inStoryBudget(beat, { name, kind, minScale = 0 }) {
+  return (kind === 'sea' && minScale <= .48) || beat.context.includes(name);
+}
+
 function physicalLabelPoints(view, coords, alternates) {
   return [coords, ...alternates].map(view.locate)
     .filter(point => point.visible && point.depth >= .19)
@@ -65,8 +70,9 @@ export function createMapLabels(stops, stopNodes, places, stopLayouts) {
 
     const occupied = [...obstacles];
     const ranked = [];
-    const canShowFeatured = view.width >= 690 && routeLabelScale(view);
-    const canShowAdjacent = view.scale >= (view.width < 690 ? 1.28 : 1.14);
+    const beat = view.storyBeat;
+    const canShowFeatured = !beat && view.width >= 690 && routeLabelScale(view);
+    const canShowAdjacent = !beat && view.scale >= (view.width < 690 ? 1.28 : 1.14);
     let selectedBox;
     for (const [index, stop] of stops.entries()) {
       const node = stopNodes[index];
@@ -77,8 +83,10 @@ export function createMapLabels(stops, stopNodes, places, stopLayouts) {
       const distance = Math.abs(index - selectedIndex);
       const isAdjacent = canShowAdjacent && distance <= (view.width < 690 ? 1 : 2);
       const isFeatured = canShowFeatured && layout.featured;
+      const isBeatContext = beat?.context.includes(stop.name)
+        || (view.ending && (stop.id === 'sardis' || stop.id === 'cunaxa'));
       const routeVisible = layers.route || (isSelected && view.readerOpen);
-      if (!routeVisible || !layers.places || !point.visible || !(isSelected || isPreviewed || isFeatured || isAdjacent)) {
+      if (!routeVisible || !layers.places || !point.visible || !(isSelected || isPreviewed || isFeatured || isAdjacent || isBeatContext)) {
         node.setAttribute('visibility', 'hidden');
         continue;
       }
@@ -101,10 +109,16 @@ export function createMapLabels(stops, stopNodes, places, stopLayouts) {
       for (const { node } of [...places, ...candidates]) node.setAttribute('visibility', 'hidden');
       return;
     }
-    const narrow = view.width < 540;
+    const beat = view.storyBeat;
+    const narrow = !beat && view.width < 540;
     const eligible = [...candidates];
     for (const label of places) {
-      const { node, coords, alternates = [], kind, minScale = 0, maxScale = Infinity, offset = [0, 0] } = label;
+      const { node, alternates = [], kind, minScale = 0, maxScale = Infinity, offset = [0, 0] } = label;
+      if (beat && !inStoryBudget(beat, label)) {
+        node.setAttribute('visibility', 'hidden');
+        continue;
+      }
+      const coords = beat?.anchors?.[label.name] ?? label.coords;
       const requiredScale = minScale + (narrow && ['land', 'terrain', 'river'].includes(kind) ? .10 : 0);
       const locations = view.scale >= requiredScale && view.scale <= maxScale ? physicalLabelPoints(view, coords, alternates) : [];
       if (!locations.length) {

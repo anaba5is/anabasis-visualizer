@@ -1,7 +1,7 @@
 import { politicalRegions, administrations } from './historical-data.mjs?v=scholarly';
-import { createProjector } from './globe.mjs?v=field-atlas-2';
+import { createProjector } from './globe.mjs?v=story-mode';
 import { boxesOverlap, markerBounds } from './label-geometry.mjs?v=scholarly';
-import { areaLabelOffsets, pointLabelOffsets, routeLabelScale } from './map-labels.mjs?v=scholarly';
+import { areaLabelOffsets, pointLabelOffsets, routeLabelScale } from './map-labels.mjs?v=story-mode';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -159,7 +159,7 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
     targets.register(label, trigger => onSelectWorldSite(region.id, trigger), { name: region.name });
     const rings = region.rings.map(sampleRing);
     return {
-      id: region.id, boundary, fill, label, coords: region.coords, rings,
+      id: region.id, shape, boundary, fill, label, coords: region.coords, rings,
       coverage: getCoverage(region.coords, rings),
       major: region.overview ?? region.id === 'achaemenid-empire',
     };
@@ -227,8 +227,10 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
 
   function drawHistoricalLayer(view, layers, visibleStopIds) {
     if (!view.locate) view = { ...view, locate: createProjector(view) };
-    const bordersVisible = layers.borders;
-    const namesVisible = bordersVisible && layers.places !== false;
+    // A story beat shows at most one polity, without names or point layers.
+    const beat = view.storyBeat;
+    const bordersVisible = layers.borders && (!beat || Boolean(beat.polity));
+    const namesVisible = !beat && bordersVisible && layers.places !== false;
     const regional = routeLabelScale(view);
     territories.style.display = bordersVisible ? '' : 'none';
     territoryNames.style.display = namesVisible ? '' : 'none';
@@ -238,9 +240,12 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
     const markers = [];
     const labels = [];
     if (bordersVisible) {
-      const projection = [view.width, view.height, view.lon, view.lat, view.radius, view.x, view.y].join(',');
+      const projection = [view.width, view.height, view.lon, view.lat, view.radius, view.x, view.y, beat?.polity ?? ''].join(',');
       const bounds = view.labelBounds;
       for (const shape of shapes) {
+        const hidden = Boolean(beat) && shape.id !== beat.polity;
+        shape.shape.style.display = hidden ? 'none' : '';
+        if (hidden) continue;
         if (lastProjection !== projection) {
           shape.paths = possiblyVisible(shape, view) ? shape.rings.map(ring => ringPaths(ring, view)) : [];
           shape.fill.setAttribute('d', shape.paths.map(path => path.fill).join(''));
@@ -261,8 +266,8 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
       lastProjection = projection;
     }
 
-    const worldSitesVisible = layers.worldSites !== false;
-    const contextVisible = layers.context !== false;
+    const worldSitesVisible = !beat && layers.worldSites !== false;
+    const contextVisible = !beat && layers.context !== false;
     worldSites.style.display = worldSitesVisible || contextVisible ? '' : 'none';
     drawAnchors(anchors, view, layers, visibleStopIds, {
       markers, labels, layerVisible: anchor => (anchor.regional ? contextVisible : worldSitesVisible)
@@ -307,7 +312,7 @@ export function addHistoricalLayer(map, { targets, onSelectWorldSite, onSelectAd
   }
 
   drawHistoricalLayer.drawAdministration = (view, layers, visibleStopIds, occupied, labels) => {
-    const visible = layers.administration && view.scale > .52 && !view.worldFocused;
+    const visible = !view.storyBeat && layers.administration && view.scale > .52 && !view.worldFocused;
     seats.style.display = visible ? '' : 'none';
     if (!visible) return;
     // Keep the fixed route labels clear when provincial symbols cluster around a stop.

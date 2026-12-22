@@ -1,3 +1,5 @@
+import { gradeForMood } from './terrain-grade.mjs';
+
 const RADIANS = Math.PI / 180;
 // Modern NOAA ETOPO 2022 elevation and bathymetry, shaded with Natural
 // Earth 1:50m relief worldwide and ETOPO slopes regionally. Shorelines
@@ -13,6 +15,7 @@ const DETAIL_FULL_RADIUS = 740;
 const DETAIL_BLEND_DEGREES = 2.2;
 const HALO_RATIO = .1;
 const HALO_PIXELS = 44;
+const RELIEF_MIDTONE = .56;
 const INCIDENT_LIGHT = [-.48, .46, .745];
 const SHADE = {
   atmosphere: [39, 86, 103],
@@ -128,6 +131,10 @@ uniform vec2 radius;
 uniform vec3 east;
 uniform vec3 north;
 uniform vec3 center;
+uniform vec3 landGrade;
+uniform vec3 seaGrade;
+uniform vec3 skyGrade;
+uniform float reliefGrade;
 
 const float PI = 3.141592653589793;
 const vec3 atmosphere = ${shaderColor(SHADE.atmosphere)};
@@ -135,10 +142,16 @@ const vec3 atmosphereLight = ${shaderColor(SHADE.atmosphereLight)};
 const vec3 incidentLight = vec3(${INCIDENT_LIGHT.join(', ')});
 
 vec3 terrainColor(vec4 sampleColor) {
-  if (sampleColor.a == 0.0) return ${shaderColor(SHADE.ocean)};
-  if (terrainEnabled) return sampleColor.rgb / sampleColor.a;
+  if (sampleColor.a == 0.0) return ${shaderColor(SHADE.ocean)} * seaGrade;
   float land = smoothstep(0.28, 0.72, (sampleColor.a * 255.0 - 128.0) / 127.0);
-  return mix(${shaderColor(SHADE.ocean)}, ${shaderColor(SHADE.land)}, land);
+  vec3 grade = mix(seaGrade, landGrade, land);
+  if (terrainEnabled) {
+    vec3 color = sampleColor.rgb / sampleColor.a;
+    float tone = dot(color, vec3(0.299, 0.587, 0.114));
+    float contrast = 1.0 + (reliefGrade - 1.0) * land;
+    return max(color + (tone - ${RELIEF_MIDTONE}) * (contrast - 1.0), 0.0) * grade;
+  }
+  return grade * mix(${shaderColor(SHADE.ocean)}, ${shaderColor(SHADE.land)}, land);
 }
 
 void main() {
@@ -147,7 +160,7 @@ void main() {
   float edge = length(point);
   float softness = 1.3 / min(radius.x, radius.y);
   float skyLight = clamp(dot(point, incidentLight.xy), 0.0, 1.0);
-  vec3 sky = atmosphere + skyLight * atmosphereLight;
+  vec3 sky = (atmosphere + skyLight * atmosphereLight) * skyGrade;
 
   if (edge > 1.0) {
     float haloWidth = min(${HALO_RATIO}, ${HALO_PIXELS}.0 / min(radius.x, radius.y));
@@ -281,7 +294,8 @@ function createWebGLRenderer(canvas) {
 
   const uniforms = Object.fromEntries(
     ['height', 'origin', 'radius', 'east', 'north', 'center',
-      'regionalLoaded', 'terrainEnabled', 'regionalBounds']
+      'regionalLoaded', 'terrainEnabled', 'regionalBounds',
+      'landGrade', 'seaGrade', 'skyGrade', 'reliefGrade']
       .map(name => [name, gl.getUniformLocation(program, name)]),
   );
   const buffer = gl.createBuffer();
@@ -362,6 +376,11 @@ function createWebGLRenderer(canvas) {
       gl.uniform3fv(uniforms.east, east);
       gl.uniform3fv(uniforms.north, north);
       gl.uniform3fv(uniforms.center, center);
+      const grade = gradeForMood(camera.mood);
+      gl.uniform3fv(uniforms.landGrade, grade.land);
+      gl.uniform3fv(uniforms.seaGrade, grade.sea);
+      gl.uniform3fv(uniforms.skyGrade, grade.sky);
+      gl.uniform1f(uniforms.reliefGrade, grade.relief);
       gl.uniform1i(uniforms.terrainEnabled, camera.terrain !== false ? 1 : 0);
       drawGlobePixels(gl, width, height, x, y, radiusX, radiusY);
       return true;
@@ -444,8 +463,6 @@ function createSoftwareRenderer(canvas, output) {
   let regionalTerrain;
   let frame;
   const [lightX, lightY, lightZ] = INCIDENT_LIGHT;
-  const [skyR, skyG, skyB] = SHADE.atmosphere;
-  const [litSkyR, litSkyG, litSkyB] = SHADE.atmosphereLight;
   const [oceanR, oceanG, oceanB] = SHADE.ocean;
   const [landR, landG, landB] = SHADE.land;
   const terrainCoverage = sample => smoothstep((((sample & 255) - 128) / 127 - .28) / .44);
@@ -464,6 +481,9 @@ function createSoftwareRenderer(canvas, output) {
       resize(canvas, width, height);
       if (!frame || frame.width !== width || frame.height !== height) frame = output.createImageData(width, height);
 
+      const grade = gradeForMood(camera.mood);
+      const [skyR, skyG, skyB] = SHADE.atmosphere.map((value, i) => value * grade.sky[i]);
+      const [litSkyR, litSkyG, litSkyB] = SHADE.atmosphereLight.map((value, i) => value * grade.sky[i]);
       const { east, north, center } = basis(camera);
       const xScale = width / camera.width;
       const yScale = height / camera.height;
@@ -531,6 +551,8 @@ function createSoftwareRenderer(canvas, output) {
           let red = oceanR;
           let green = oceanG;
           let blue = oceanB;
+          let land = terrain ? terrainCoverage(base) : 0;
+          if (detailWeight > 0) land += (terrainCoverage(detail) - land) * detailWeight;
           if (terrainEnabled) {
             if (base & 255) {
               const unpremultiply = 255 / (base & 255);
@@ -544,13 +566,19 @@ function createSoftwareRenderer(canvas, output) {
               green += (((detail >>> 16) & 255) * unpremultiply - green) * detailWeight;
               blue += (((detail >>> 8) & 255) * unpremultiply - blue) * detailWeight;
             }
+            const tone = .299 * red + .587 * green + .114 * blue;
+            const contrast = (tone - RELIEF_MIDTONE * 255) * (grade.relief - 1) * land;
+            red += contrast;
+            green += contrast;
+            blue += contrast;
           } else {
-            let land = terrainCoverage(base);
-            if (detailWeight > 0) land += (terrainCoverage(detail) - land) * detailWeight;
             red += (landR - red) * land;
             green += (landG - green) * land;
             blue += (landB - blue) * land;
           }
+          red *= grade.sea[0] + (grade.land[0] - grade.sea[0]) * land;
+          green *= grade.sea[1] + (grade.land[1] - grade.sea[1]) * land;
+          blue *= grade.sea[2] + (grade.land[2] - grade.sea[2]) * land;
           const illumination = Math.max(0, direction + lightZ * z);
           const rim = 0.34 * (1 - z) ** 3.4;
           const surfaceLight = (1 - rim) * (0.71 + 0.33 * illumination);
