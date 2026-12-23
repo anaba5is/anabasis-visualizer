@@ -82,6 +82,11 @@ body:not([data-view="story"]) .story-note { display: none; }
     background: none;
     text-shadow: 0 1px 3px #0b1918, 0 0 6px #0b1918;
   }
+  /* Panels on the right reach the itinerary, so the margin moves beside the controls. */
+  .atlas-window:is(.person-focused, .world-focused, .scene-reading) .map-reference {
+    right: auto;
+    left: calc(var(--atlas-left) + 24.5rem);
+  }
 }
 :is(.map-inspector, .landmark-card) { top: calc(var(--atlas-top) + var(--atlas-header) + .55rem); }
 
@@ -147,6 +152,10 @@ body:not([data-view="story"]) .story-note { display: none; }
 [data-view="explore"] .historical-layer.is-overview .polity-fill { fill-opacity: calc(var(--polity-world-opacity, .38) * .85); }
 [data-view="explore"] .historical-layer .polity-casing { stroke: #14282a; stroke-width: 2.6px; opacity: .3; }
 [data-view="explore"] .historical-layer .polity-outline { stroke: var(--polity-border); stroke-width: 1.3px; opacity: .95; }
+
+@media (prefers-contrast: more) {
+  [data-view="explore"] .historical-layer :is(.polity-casing, .polity-outline) { opacity: 1; }
+}
 
 /* Sky behind the tilted horizon */
 
@@ -446,6 +455,7 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
     inset: calc(var(--atlas-top) + var(--atlas-header) + .5rem) var(--atlas-right) auto;
     width: auto;
   }
+  .atlas-window:is(.person-focused, .world-focused, :has(.map-inspector:not([hidden]))) .map-scale { display: none; }
   .map-frame .map-mode button, .phone-journey .story-nav button { min-width: 2.75rem; }
 }
 @media (min-width: 26.75rem) and (max-width: 70rem) and (max-height: 28rem) {
@@ -473,7 +483,6 @@ body:not([data-view="story"]) :is(.sea-moment, .turning-moment, .chapter-moment)
   [data-view="explore"] .map-frame .map-mode { gap: 0; }
   [data-view="explore"] .map-frame .map-mode button { min-width: 2.5rem; padding-inline: .34rem; font-size: .7rem; }
   .map-reference .map-scale { white-space: nowrap; }
-  .atlas-window:is(.person-focused, .world-focused) .map-scale { display: none; }
   .sea-reveal :is(.timeline-panel, .map-mode, .map-controls):not(:hover, :has(:focus-visible)) { opacity: .4; }
 }
 

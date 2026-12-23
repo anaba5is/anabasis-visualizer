@@ -1,7 +1,7 @@
 import { politicalRegions, administrations } from './historical-data.mjs?v=scholarly';
 import { createProjector } from './globe.mjs?v=story-mode';
 import { boxesOverlap, markerBounds } from './label-geometry.mjs?v=scholarly';
-import { areaLabelOffsets, pointLabelOffsets, routeLabelScale } from './map-labels.mjs?v=story-mode';
+import { areaLabelOffsets, pointLabelOffsets, routeLabelScale } from './map-labels.mjs?v=shared-views';
 
 const NS = 'http://www.w3.org/2000/svg';
 

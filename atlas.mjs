@@ -6,10 +6,10 @@ import { mapLabels, routeWaypoints, uncertainLegs, seaLegs, routeLandmarks, alte
 import { createGlobe, createProjector, keepPointInFrame } from './globe.mjs?v=story-mode';
 import { makeTimeline } from './timeline.mjs?v=shared-views';
 import { createPlayback } from './playback.mjs?v=story-mode';
-import { addHistoricalLayer } from './historical-layer.mjs?v=story-mode';
+import { addHistoricalLayer } from './historical-layer.mjs?v=shared-views';
 import { historicalSources, politicalRegions } from './historical-data.mjs?v=people-atlas';
 import { createAdministrationPanel } from './administration-panel.mjs?v=story-mode';
-import { createMapLabels, pointLabelOffsets } from './map-labels.mjs?v=story-mode';
+import { createMapLabels, pointLabelOffsets } from './map-labels.mjs?v=shared-views';
 import { boxesOverlap, markerBounds } from './label-geometry.mjs?v=scholarly';
 import { connectPopover } from './popover.mjs?v=atlas-controls';
 import { readAtlasLocation, writeAtlasLocation } from './atlas-location.mjs?v=people-atlas';
@@ -875,6 +875,7 @@ function draw() {
   if (!view.width || !view.height) return;
   const storyMap = viewName === 'story';
   view.ending = viewName === 'ending';
+  view.namedStop = routeDebate.hidden ? null : 'mount-theches';
   view.storyBeat = storyMap ? storyBeats[stops[selectedIndex].id] : viewName === 'explore' ? null : wideBeat;
   view.crying = storyMap && !seaMoment.hidden;
   view.mood = view.storyBeat?.mood ?? 'neutral';

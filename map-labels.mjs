@@ -86,7 +86,7 @@ export function createMapLabels(stops, stopNodes, places, stopLayouts) {
       const point = positions[index];
       const layout = stopLayouts[stop.id] ?? {};
       const isSelected = index === selectedIndex;
-      const isPreviewed = node.classList.contains('preview');
+      const isPreviewed = node.classList.contains('preview') || stop.id === view.namedStop;
       const distance = Math.abs(index - selectedIndex);
       const isAdjacent = canShowAdjacent && distance <= (view.width < 690 ? 1 : 2);
       const isFeatured = canShowFeatured && layout.featured;
