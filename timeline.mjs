@@ -23,8 +23,8 @@ function keyboardPosition(event, index, count) {
   }
 }
 
-export function makeTimeline(container, stops, phases, onSelect, onScrub = onSelect) {
-  const colors = new Map(phases.map(phase => [phase.name, phase.timelineColor ?? phase.color]));
+export function makeTimeline(container, stops, onSelect, onScrub = onSelect) {
+  const [{ phase: firstPhase }] = stops;
   const viewport = document.createElement('div');
   viewport.className = 'route-timeline__viewport';
   const stage = document.createElement('div');
@@ -47,7 +47,8 @@ export function makeTimeline(container, stops, phases, onSelect, onScrub = onSel
   const books = [];
   const acts = [];
   const entries = stops.map((stop, index) => {
-    const color = colors.get(stop.phase) ?? 'var(--rust, #8a402d)';
+    // Gold for the march inland and silver for the way back, as on the map.
+    const color = stop.phase === firstPhase ? '#f3c988' : '#dff0f7';
     const book = bookFor(stop);
     const previousBook = books.at(-1);
     if (previousBook && previousBook.name === book) previousBook.count++;
@@ -63,7 +64,6 @@ export function makeTimeline(container, stops, phases, onSelect, onScrub = onSel
 
     const entry = document.createElement('li');
     entry.className = 'route-timeline__entry';
-    entry.dataset.phase = stop.phase;
     entry.style.setProperty('--timeline-phase', color);
     if (index && stops[index - 1].phase !== stop.phase) entry.classList.add('begins-phase');
 
@@ -99,6 +99,7 @@ export function makeTimeline(container, stops, phases, onSelect, onScrub = onSel
 
     if (book.name) {
       band.type = 'button';
+      band.title = `Book ${book.name} · ${bookTitles[book.name]}`;
       band.setAttribute('aria-label', `Book ${book.name}, ${bookTitles[book.name]}. Go to ${stops[book.firstStop].name}`);
 
       const ordinal = document.createElement('span');
@@ -144,7 +145,7 @@ export function makeTimeline(container, stops, phases, onSelect, onScrub = onSel
   scrubber.hidden = range.disabled;
   const rail = document.createElement('span');
   rail.className = 'route-timeline__rail';
-  const elevation = createElevationStrip(stops, stops.findLastIndex(stop => stop.phase === stops[0].phase));
+  const elevation = createElevationStrip(stops, stops.findLastIndex(stop => stop.phase === firstPhase));
   rail.append(elevation.svg, range);
   scrubber.append(scrubLabel, rail);
   container.replaceChildren(viewport, scrubber);

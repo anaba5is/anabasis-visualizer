@@ -11,13 +11,13 @@
   <link rel="preload" href="./assets/globe-physical-world-compact.webp" as="image" fetchpriority="high" media="(max-width: 52rem)">
   <link rel="preload" href="./assets/globe-physical-world.webp" as="image" fetchpriority="high" media="(min-width: 52.001rem)">
   <link rel="stylesheet" href="./styles.css?v=atlas-controls">
-  <link rel="stylesheet" href="./timeline.css?v=story-mode">
-  <link rel="stylesheet" href="./layout.css?v=story-mode">
+  <link rel="stylesheet" href="./timeline.css?v=shared-views">
+  <link rel="stylesheet" href="./layout.css?v=shared-views">
   <link rel="stylesheet" href="./historical-map.css?v=atlas-folios">
   <link rel="stylesheet" href="./typography.css?v=atlas-controls">
   <link rel="stylesheet" href="./people.css?v=atlas-folios">
-  <link rel="stylesheet" href="./story-mode.css?v=story-mode">
-  <script type="module" src="./atlas.mjs?v=story-mode"></script>
+  <link rel="stylesheet" href="./story-mode.css?v=shared-views">
+  <script type="module" src="./atlas.mjs?v=shared-views"></script>
 </head>
 <body data-view="opening">
   <a class="skip-link" href="#begin-journey">Skip to the introduction</a>
@@ -35,7 +35,6 @@
   </header>
   <main id="atlas" class="frame">
     <section class="atlas-section" aria-label="The route of the Ten Thousand, 401 to 399 BCE">
-      <div class="route-controls" id="phase-controls" role="group" aria-label="Route phases"></div>
       <div class="atlas-window journey-opening">
         <div class="map-panel">
           <div class="map-frame" tabindex="0" role="region" aria-label="Rotatable globe" aria-describedby="globe-instructions">
@@ -61,7 +60,7 @@
               </div>
             </div>
             <p id="map-help" class="map-help" aria-hidden="true">Drag to rotate · Tap a name for details</p>
-            <svg id="expedition-map" role="group" aria-label="Interactive map of Xenophon’s expedition" aria-describedby="map-instructions" xmlns="http://www.w3.org/2000/svg"></svg>
+            <svg id="expedition-map" role="group" aria-label="Interactive map of Xenophon’s expedition" aria-describedby="globe-instructions" xmlns="http://www.w3.org/2000/svg"></svg>
           </div>
           <figure class="sea-moment" id="sea-moment" hidden>
             <blockquote lang="grc-Latn">Thálatta! Thálatta!</blockquote>
@@ -75,13 +74,8 @@
             <figcaption id="moment-cite">Xenophon, <i>Anabasis</i> 4.7.24</figcaption>
           </figure>
           <div class="map-reference">
-            <span class="map-north" aria-hidden="true">N<span></span></span>
             <span class="map-scale" id="map-scale" aria-hidden="true"></span>
-            <div class="map-key" id="map-instructions">
-              <span><i class="key-stop" aria-hidden="true"></i> Identified stop</span>
-              <span><i class="key-estimate" aria-hidden="true"></i> Approximate or disputed</span>
-              <span id="borders-era" class="borders-era">Borders: c. 401 BCE</span>
-            </div>
+            <span id="borders-era" class="borders-era">Borders c. 401 BCE</span>
           </div>
           <p class="sr-only" id="globe-instructions">Drag to rotate and pinch to zoom. Tap a name, pin, or mapped feature for details. With the globe focused, use the arrow keys to rotate. Press R for the route, G for the world globe, or S for the scene reader.</p>
         </div>
@@ -130,6 +124,8 @@
             <div class="compact-map" aria-label="Route symbols">
               <span><i class="key-stop" aria-hidden="true"></i> Identified stop</span>
               <span><i class="key-estimate" aria-hidden="true"></i> Approximate or disputed</span>
+              <span><i class="key-inland" aria-hidden="true"></i> March inland to Cunaxa</span>
+              <span><i class="key-retreat" aria-hidden="true"></i> Retreat and after</span>
               <span><i class="key-dashed" aria-hidden="true"></i> Uncertain path between stops</span>
               <span><i class="key-sea" aria-hidden="true"></i> Sea passage / strait crossing</span>
             </div>

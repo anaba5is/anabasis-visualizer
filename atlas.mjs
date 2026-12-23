@@ -4,7 +4,7 @@ import { captions } from './captions.mjs';
 import { scenes } from './scenes.mjs?v=storytelling-v6';
 import { mapLabels, routeWaypoints, uncertainLegs, seaLegs, routeLandmarks, alternativeBook4Corridor } from './map-data.mjs?v=field-atlas-2';
 import { createGlobe, createProjector, keepPointInFrame } from './globe.mjs?v=story-mode';
-import { makeTimeline } from './timeline.mjs?v=story-mode';
+import { makeTimeline } from './timeline.mjs?v=shared-views';
 import { createPlayback } from './playback.mjs?v=story-mode';
 import { addHistoricalLayer } from './historical-layer.mjs?v=story-mode';
 import { historicalSources, politicalRegions } from './historical-data.mjs?v=people-atlas';
@@ -35,13 +35,6 @@ import { blendGrades, gradeForMood } from './terrain-grade.mjs';
 const regionalPlaceIds = new Set(regionalContext.map(place => place.id));
 const regionalSeats = new Set(['miletus-ionia', 'sardis-lydia', 'tarsus-cilicia']);
 
-const phases = [
-  { name: 'March inland', color: '#f1b66f', timelineColor: '#a4662a' },
-  { name: 'Retreat', color: '#d4e3ec', timelineColor: '#657f91' },
-  { name: 'Black Sea', color: '#92e4d6', timelineColor: '#2a796d' },
-  { name: 'Aftermath', color: '#e6c6f2', timelineColor: '#755383' },
-];
-const phaseByName = new Map(phases.map(phase => [phase.name, phase]));
 const indexById = new Map(stops.map((stop, index) => [stop.id, index]));
 const lastInlandStop = indexById.get('cunaxa');
 const labelLayouts = {
@@ -105,8 +98,6 @@ const sceneToggle = find('#scene-toggle');
 const storyPanel = find('#story-panel');
 const readerDialog = find('#image-viewer');
 const timelinePanel = find('.timeline-panel');
-const phaseControls = find('#phase-controls');
-const mapKey = find('.map-key');
 const layersToggle = find('#layers-toggle');
 const sourcesToggle = find('#open-sources');
 const closeSources = find('#close-sources');
@@ -150,7 +141,6 @@ let riverRequest;
 const mapLabelNodes = [];
 const labelRenderer = createMapLabels(stops, labelNodes, mapLabelNodes, labelLayouts);
 const pointers = new Map();
-const phaseButtons = [];
 let selectedIndex = 0;
 let mode = 'globe';
 let awaitingIntro = true;
@@ -260,10 +250,7 @@ function setupRoute() {
     const shadow = svg('path', { class: `route-shadow${dash}${sea}` });
     const line = svg('path', { class: `route-path${dash}${sea}` });
     const arrow = svg('path', { class: 'route-arrow', d: 'M-4 -3.1 L3.2 0 L-4 3.1', visibility: 'hidden' });
-    const phaseColor = phaseByName.get(stop.phase).color;
-    line.style.setProperty('--phase', phaseColor);
-    arrow.style.setProperty('--phase', phaseColor);
-    line.dataset.tone = routeTone(i, lastInlandStop);
+    line.dataset.tone = arrow.dataset.tone = routeTone(i, lastInlandStop);
     line.dataset.leg = stop.id;
     legs.append(shadow, line, arrow);
     routeNodes[i] = { shadow, line, arrow, points, offsets: routeOffsets(points) };
@@ -397,7 +384,6 @@ function setupMarkers() {
       'aria-label': `Stop ${i + 1}, ${stop.name}, ${stop.certainty.toLowerCase()} location`,
       'aria-pressed': 'false',
     });
-    marker.style.setProperty('--phase', phaseByName.get(stop.phase).color);
     const pinShape = stop.id === 'cunaxa'
       ? svg('path', { class: 'point battle-point', d: 'M0 -5.6 L5.6 0 L0 5.6 L-5.6 0 Z' })
       : stop.id === 'mount-theches'
@@ -432,21 +418,6 @@ function setupMarkers() {
   });
   namesLayer = labels;
   map.append(markers, labels);
-}
-
-function setupPhases() {
-  phases.forEach(phase => {
-    const button = html('button', 'phase-button', phase.name);
-    button.type = 'button';
-    button.setAttribute('aria-pressed', 'false');
-    button.style.setProperty('--phase', phase.color);
-    const swatch = html('span', 'phase-swatch');
-    swatch.setAttribute('aria-hidden', 'true');
-    button.prepend(swatch);
-    button.addEventListener('click', () => chooseStop(stops.findIndex(stop => stop.phase === phase.name)));
-    phaseButtons.push(button);
-    phaseControls.append(button);
-  });
 }
 
 function sceneFigure(scene) {
@@ -636,9 +607,6 @@ function selectStop(i, { updateHash = true, announce = true, move = true } = {})
     routeNodes[index]?.line.classList.toggle('traversed', index <= i);
     routeNodes[index]?.line.classList.toggle('future', index > i);
   });
-  phaseButtons.forEach((button, index) => {
-    button.setAttribute('aria-pressed', String(phases[index].name === stop.phase));
-  });
   const tone = routeTone(i, lastInlandStop);
   trail.dataset.tone = tone;
   tracer.dataset.tone = tone;
@@ -825,7 +793,7 @@ function measureCameraFrame() {
     });
   }
   const contextPanel = peoplePanel.isOpen() ? peoplePanel.panel : regionalFocus ? worldCard : scene;
-  const headers = width < 690 && !regionalFocus ? [masthead, phaseControls, worldCard] : [masthead, phaseControls];
+  const headers = width < 690 && !regionalFocus ? [masthead, worldCard] : [masthead];
   const inspector = routeDebate.hidden ? administrationCard : routeDebate;
   const inspectorBounds = box(inspector);
   const compactInspector = Boolean(inspectorBounds && height <= 450);
@@ -835,7 +803,7 @@ function measureCameraFrame() {
     leadingPanel: width >= 690 || compactInspector ? inspectorBounds : undefined,
     bottomPanel: compactInspector ? box(timelinePanel) : undefined,
     panels: (compactInspector ? [contextPanel] : [contextPanel, timelinePanel]).map(box),
-    tools: readerFraming && width < 690 ? [] : [mapKey, mapModes, mapTools].map(box),
+    tools: readerFraming && width < 690 ? [] : [mapModes, mapTools].map(box),
   });
 }
 
@@ -914,15 +882,12 @@ function draw() {
   // The sky belongs to a tilted horizon. It gives way to night as the globe pulls back.
   const sky = view.tilt ? `${Math.round(clamp((view.scale - .6) / .5, 0, 1) * 100)}%` : '0%';
   if (mapFrame.style.getPropertyValue('--sky') !== sky) mapFrame.style.setProperty('--sky', sky);
-  atlasWindow.classList.toggle('route-overview', viewName === 'explore' && !worldFocus && mode === 'route' && view.scale >= .75);
-  const exploringRoute = viewName === 'explore' && !personFocus && !worldFocus && !administrativeFocus && routeDebate.hidden
-    && mode !== 'globe' && view.scale >= .65;
-  // In the story, a quote waits for the camera and the chapter card. A turning point takes its place.
+  // A quote waits for the camera and the chapter card. A turning point takes its place.
   // At Mount Theches it arrives with the cry and carries the translation and passage.
   const { id: stopId } = stops[selectedIndex];
   const storyQuote = storyMap && arrivedStop === selectedIndex && chapterMoment.hidden
     && !turningPoints[stopId] && (stopId !== 'mount-theches' || view.crying);
-  const showQuoteContext = !sceneReader.isHalfSheetOpen() && (exploringRoute || storyQuote);
+  const showQuoteContext = !sceneReader.isHalfSheetOpen() && storyQuote;
   const activeQuote = showQuoteContext ? primaryQuotes[stops[selectedIndex].id] : null;
   const showQuote = Boolean(activeQuote?.mapCallout);
   const visibleQuote = showQuote ? activeQuote : null;
@@ -1181,7 +1146,8 @@ function setMode(nextMode) {
   awaitingIntro = false;
   mode = nextMode;
   syncMode();
-  if (mode === 'route') goTo({ ...routeCenter, scale: 1 });
+  // Wide enough for the Greek cities that sent soldiers as well as the route.
+  if (mode === 'route') goTo({ ...routeCenter, lon: 34, scale: .91 });
   if (mode === 'globe') goTo({ ...globeCenter, scale: globeScale() });
 }
 
@@ -1427,8 +1393,7 @@ mapTargets.register(personMapHit, () => peoplePanel.focus(), {
   name: 'Read the active profile', pin: true, keyNode: personMapMarker,
 });
 map.append(personMapMarker);
-setupPhases();
-const timeline = makeTimeline(find('#stop-timeline'), stops, phases, index => chooseStop(index), scrubTo);
+const timeline = makeTimeline(find('#stop-timeline'), stops, index => chooseStop(index), scrubTo);
 const stations = find('.route-timeline__viewport');
 stations.id = 'journey-stations';
 const playback = createPlayback({
@@ -1677,7 +1642,7 @@ function resizeMap() {
 }
 
 const observer = new ResizeObserver(resizeMap);
-for (const node of [mapFrame, masthead, phaseControls, timelinePanel, storyPanel, mapModes, mapTools, routeDebate, administrationCard, peoplePanel.panel]) observer.observe(node);
+for (const node of [mapFrame, masthead, timelinePanel, storyPanel, mapModes, mapTools, routeDebate, administrationCard, peoplePanel.panel]) observer.observe(node);
 surface.ready.then(() => {
   queueDraw();
   surface.preloadDetail();
@@ -1944,10 +1909,9 @@ document.addEventListener('keydown', event => {
     return;
   }
   const itineraryFocused = timelinePanel.contains(active);
-  const timelineActive = itineraryFocused || phaseControls.contains(active);
   const globeFocused = active === mapFrame;
   const pageActive = active === document.body;
-  if (!timelineActive && !globeFocused && !pageActive) return;
+  if (!itineraryFocused && !globeFocused && !pageActive) return;
   if (character === '[' && itineraryFocused) {
     event.preventDefault();
     chooseStop(selectedIndex - 1);
@@ -1955,7 +1919,7 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     chooseStop(selectedIndex + 1);
   } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight')
-    && (pageActive || timelineActive) && !stations.contains(active)) {
+    && (pageActive || itineraryFocused) && !stations.contains(active)) {
     event.preventDefault();
     chooseStop(selectedIndex + (event.key === 'ArrowRight' ? 1 : -1));
   } else if (event.key === ' ' && (pageActive || active === mapFrame || active === timelinePanel)) {
