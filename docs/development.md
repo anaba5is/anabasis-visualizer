@@ -25,7 +25,7 @@ node --test tests/*.test.mjs  # Run in a separate terminal.
 
 ## Story and Explore
 
-The `data-view` attribute on `body` is `opening`, `story`, `ending`, or `explore`. In the story, each stop's entry in `story-beats.mjs` sets the camera and its tilt, the one polity that may show, up to two context labels, and the playback time. Explore keeps every layer. Detail panels such as a profile or the route debate use the Explore map while they are open. The **Explore** and **Story** switch and Play are the controls that change the view.
+The `data-view` attribute on `body` is `opening`, `story`, `ending`, or `explore`. In the story, each stop's entry in `story-beats.mjs` sets the camera and its tilt, the one polity that may show, up to two context labels, and the playback time. Both views share the scene card, the one-row itinerary, and the route colors in `story-mode.css`. Explore keeps every layer, and its itinerary jumps by book. Detail panels such as a profile or the route debate use the Explore map while they are open. The **Explore** and **Story** switch and Play are the controls that change the view.
 
 ## Browser checks
 
